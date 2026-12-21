@@ -1,0 +1,7 @@
+
+@HelpDeskPro.API_HostAddress = https://localhost:7018
+
+### Test API availability through Swagger
+GET {{HelpDeskPro.API_HostAddress}}/swagger/index.html
+
+###

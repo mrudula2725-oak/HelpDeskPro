@@ -1,0 +1,105 @@
+
+<section class="comments-section">
+
+  <div class="comments-header">
+    <div>
+      <h2>Ticket Comments</h2>
+      <p>Discussion and updates related to this ticket.</p>
+    </div>
+
+    <button class="refresh-btn"
+            type="button"
+            (click)="loadComments()"
+            [disabled]="loading">
+      <span>↻</span> Refresh
+    </button>
+  </div>
+
+  <div class="comments-summary">
+    <div class="summary-icon">💬</div>
+    <div>
+      <h3>{{ totalComments }}</h3>
+      <p>Total Comments</p>
+    </div>
+  </div>
+
+  <!-- Add Comment Form -->
+  <div class="add-comment-box">
+    <h3>Add a Comment</h3>
+
+    <textarea [(ngModel)]="newComment"
+              placeholder="Write your comment here..."
+              rows="4"
+              maxlength="2000"
+              [disabled]="submitting">
+    </textarea>
+
+    <div class="comment-form-footer">
+      <span>{{ newComment.length }} / 2000 characters</span>
+
+      <button type="button"
+              class="submit-comment-btn"
+              (click)="addComment()"
+              [disabled]="submitting || !newComment.trim()">
+
+        {{ submitting ? 'Submitting...' : 'Add Comment' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Success Message -->
+  <div class="success-message" *ngIf="successMessage">
+    ✓ {{ successMessage }}
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="loader"></div>
+    <p>Loading comments...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state"
+       *ngIf="!loading && !errorMessage && comments.length === 0">
+
+    <div class="empty-icon">💬</div>
+    <h3>No Comments Yet</h3>
+    <p>There are no comments on this ticket yet.</p>
+  </div>
+
+  <!-- Comments List -->
+  <div class="comments-list"
+       *ngIf="!loading && !errorMessage && comments.length > 0">
+
+    <article class="comment-card"
+             *ngFor="let comment of comments">
+
+      <div class="comment-avatar">
+        {{ comment.userId || 'U' }}
+      </div>
+
+      <div class="comment-content">
+
+        <div class="comment-meta">
+          <strong>
+            User #{{ comment.userId || 'Unknown' }}
+          </strong>
+
+          <span>
+            {{ comment.createdAt | date:'medium' }}
+          </span>
+        </div>
+
+        <p>{{ getCommentText(comment) }}</p>
+
+      </div>
+    </article>
+
+  </div>
+
+</section>

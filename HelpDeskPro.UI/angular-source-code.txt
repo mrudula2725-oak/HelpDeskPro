@@ -1,0 +1,6285 @@
+﻿
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.config.ts ==========
+
+import {
+  ApplicationConfig,
+  provideBrowserGlobalErrorListeners
+} from '@angular/core';
+
+import { provideRouter } from '@angular/router';
+import {
+  provideHttpClient,
+  withInterceptors
+} from '@angular/common/http';
+
+import { routes } from './app.routes';
+import { authInterceptor } from './core/interceptors/auth-interceptor';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideRouter(routes),
+    provideHttpClient(
+      withInterceptors([authInterceptor])
+    )
+  ]
+};
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.css ==========
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.html ==========
+<router-outlet />
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.routes.ts ==========
+import { Routes } from '@angular/router';
+
+import { Login } from './features/auth/login/login';
+
+import { Dashboard as AdminDashboard } from './features/admin/dashboard/dashboard';
+import { Dashboard as AgentDashboard } from './features/agent/dashboard/dashboard';
+import { Dashboard as EmployeeDashboard } from './features/employee/dashboard/dashboard';
+
+import { Reports } from './features/reports/reports';
+
+import { TicketHistory } from './features/tickets/ticket-history/ticket-history';
+import { TicketDetails } from './features/tickets/ticket-details/ticket-details';
+import { TicketList } from './features/tickets/ticket-list/ticket-list';
+
+export const routes: Routes = [
+
+  {
+    path: '',
+    component: Login
+  },
+
+  {
+    path: 'admin',
+    component: AdminDashboard
+  },
+
+  {
+    path: 'admin/reports',
+    component: Reports
+  },
+
+  {
+    path: 'agent',
+    component: AgentDashboard
+  },
+
+  {
+    path: 'employee',
+    component: EmployeeDashboard
+  },
+
+  // Ticket History — keep before Ticket Details
+  {
+    path: 'tickets/:id/history',
+    component: TicketHistory
+  },
+
+  // Ticket Details
+  {
+    path: 'tickets/:id',
+    component: TicketDetails
+  },
+
+  {
+    path: 'tickets',
+    component: TicketList
+  },
+
+  // Wildcard route — always last
+  {
+    path: '**',
+    redirectTo: ''
+  }
+
+];
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.spec.ts ==========
+import { TestBed } from '@angular/core/testing';
+import { App } from './app';
+
+describe('App', () => {
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [App],
+    })
+      .compileComponents();
+  });
+
+  it('should create the app', () => {
+    const fixture = TestBed.createComponent(App);
+    const app = fixture.componentInstance;
+    expect(app).toBeTruthy();
+  });
+
+  it('should render title', async () => {
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, HelpDeskPro.UI');
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\app.ts ==========
+import { Component, signal } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+
+@Component({
+  imports: [RouterOutlet],
+  selector: 'app-root',
+  styleUrl: './app.css',
+  templateUrl: './app.html',
+})
+export class App {
+  protected readonly title = signal('HelpDeskPro.UI');
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\interceptors\auth-interceptor.spec.ts ==========
+import { TestBed } from '@angular/core/testing';
+import { HttpInterceptorFn } from '@angular/common/http';
+import { authInterceptor } from './auth-interceptor';
+
+describe('authInterceptor', () => {
+  const interceptor: HttpInterceptorFn = (req, next) =>
+    TestBed.runInInjectionContext(() => authInterceptor(req, next));
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+  });
+
+  it('should be created', () => {
+    expect(interceptor).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\interceptors\auth-interceptor.ts ==========
+
+import { HttpInterceptorFn } from '@angular/common/http';
+
+export const authInterceptor: HttpInterceptorFn = (req, next) => {
+  const token = localStorage.getItem('helpdesk_token');
+
+  if (token) {
+    const authReq = req.clone({
+      setHeaders: {
+        Authorization: `Bearer ${token}`
+      }
+    });
+
+    return next(authReq);
+  }
+
+  return next(req);
+};
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\services\api.spec.ts ==========
+import { TestBed } from '@angular/core/testing';
+import { Api } from './api';
+
+describe('Api', () => {
+  let service: Api;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(Api);
+  });
+
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\services\api.ts ==========
+import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { Observable } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class Api {
+  private readonly baseUrl = 'https://localhost:7018/api';
+
+  constructor(private http: HttpClient) { }
+
+  get<T>(endpoint: string): Observable<T> {
+    return this.http.get<T>(`${this.baseUrl}/${endpoint}`);
+  }
+
+  post<T>(endpoint: string, data: unknown): Observable<T> {
+    return this.http.post<T>(`${this.baseUrl}/${endpoint}`, data);
+  }
+
+  put<T>(endpoint: string, data: unknown): Observable<T> {
+    return this.http.put<T>(`${this.baseUrl}/${endpoint}`, data);
+  }
+
+  delete<T>(endpoint: string): Observable<T> {
+    return this.http.delete<T>(`${this.baseUrl}/${endpoint}`);
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\services\auth.spec.ts ==========
+import { TestBed } from '@angular/core/testing';
+import { Auth } from './auth';
+
+describe('Auth', () => {
+  let service: Auth;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({});
+    service = TestBed.inject(Auth);
+  });
+
+  it('should be created', () => {
+    expect(service).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\core\services\auth.ts ==========
+import { Injectable } from '@angular/core';
+import { Observable, tap } from 'rxjs';
+import { Api } from './api';
+
+export interface LoginResponse {
+  message: string;
+  token: string;
+  user: {
+    id: number;
+    username: string;
+    createdAt: string;
+  };
+}
+
+export interface JwtPayload {
+  nameid?: string;
+  sub?: string;
+  unique_name?: string;
+  role?: string;
+  'http://schemas.microsoft.com/ws/2008/06/identity/claims/role'?: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
+export class Auth {
+  private readonly tokenKey = 'helpdesk_token';
+  private readonly userKey = 'helpdesk_user';
+
+  constructor(private api: Api) { }
+
+  login(username: string, password: string): Observable<LoginResponse> {
+    return this.api.post<LoginResponse>('auth/login', {
+      username,
+      password
+    }).pipe(
+      tap(response => {
+        localStorage.setItem(this.tokenKey, response.token);
+        localStorage.setItem(this.userKey, JSON.stringify(response.user));
+      })
+    );
+  }
+
+  getToken(): string | null {
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  getUser(): LoginResponse['user'] | null {
+    const user = localStorage.getItem(this.userKey);
+    return user ? JSON.parse(user) : null;
+  }
+
+  getRole(): string | null {
+    const token = this.getToken();
+
+    if (!token) {
+      return null;
+    }
+
+    try {
+      const payload = JSON.parse(atob(token.split('.')[1])) as JwtPayload;
+
+      return (
+        payload.role ??
+        payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ??
+        null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  isLoggedIn(): boolean {
+    return !!this.getToken();
+  }
+
+  logout(): void {
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.userKey);
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\admin\dashboard\dashboard.css ==========
+
+:host {
+  display: block;
+  min-height: 100vh;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #172b4d;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f4f7fb;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: #10264b;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  padding: 25px 16px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 30px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand-logo {
+  width: 43px;
+  height: 43px;
+  border-radius: 11px;
+  background: #2674f5;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand h2 {
+  font-size: 17px;
+  margin: 0 0 4px;
+}
+
+.brand span {
+  color: #aebed5;
+  font-size: 11px;
+}
+
+.sidebar-section {
+  margin: 30px 10px 13px;
+  color: #8da2c1;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 14px;
+  color: #c2cde0;
+  text-decoration: none;
+  font-size: 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+  .nav-item span {
+    width: 20px;
+    font-size: 17px;
+    text-align: center;
+  }
+
+  .nav-item:hover,
+  .nav-item.active {
+    background: #1d4f96;
+    color: #fff;
+  }
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.logout {
+  color: #ffb4b4;
+}
+
+/* Main content */
+.main-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.topbar {
+  min-height: 88px;
+  padding: 18px 35px;
+  background: #fff;
+  border-bottom: 1px solid #e8edf4;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+}
+
+  .topbar h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    color: #172b4d;
+  }
+
+  .topbar p,
+  .section-heading p,
+  .card-heading p {
+    margin: 0;
+    font-size: 12px;
+    color: #8492a6;
+  }
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 23px;
+}
+
+.icon-button {
+  width: 39px;
+  height: 39px;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  background: #fff;
+  color: #52647e;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #e5efff;
+  color: #1764d8;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+.profile strong,
+.profile span {
+  display: block;
+}
+
+.profile strong {
+  font-size: 12px;
+}
+
+.profile span {
+  font-size: 11px;
+  color: #8492a6;
+  margin-top: 4px;
+}
+
+/* Dashboard content */
+.dashboard-content {
+  padding: 30px 35px;
+  max-width: 1600px;
+  margin: auto;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+}
+
+  .section-heading h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+  }
+
+.date-label {
+  background: #eaf2ff;
+  color: #1764d8;
+  padding: 9px 14px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Summary cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 25px;
+}
+
+.stat-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  background: #fff;
+  border: 1px solid #e9eef5;
+  border-radius: 12px;
+  padding: 22px 18px;
+  box-shadow: 0 3px 12px rgba(26, 52, 89, 0.035);
+}
+
+.stat-icon {
+  width: 47px;
+  height: 47px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  font-size: 21px;
+}
+
+.blue {
+  background: #e8f1ff;
+  color: #2875ed;
+}
+
+.purple {
+  background: #f0eaff;
+  color: #8055d8;
+}
+
+.orange {
+  background: #fff1df;
+  color: #e99a32;
+}
+
+.green {
+  background: #e5f7ee;
+  color: #24a56a;
+}
+
+.stat-info span {
+  color: #8290a5;
+  font-size: 11px;
+}
+
+.stat-info h2 {
+  margin: 7px 0 4px;
+  font-size: 24px;
+  color: #172b4d;
+}
+
+.stat-info small {
+  font-size: 10px;
+  color: #9aa6b7;
+}
+
+/* Analytics */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+.content-card {
+  background: #fff;
+  border: 1px solid #e9eef5;
+  border-radius: 12px;
+  padding: 23px;
+  box-shadow: 0 3px 12px rgba(26, 52, 89, 0.035);
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 22px;
+  gap: 12px;
+}
+
+  .card-heading h3 {
+    font-size: 15px;
+    margin: 0 0 6px;
+  }
+
+.empty-chart {
+  height: 220px;
+  border: 1px dashed #d9e2ef;
+  border-radius: 9px;
+  display: grid;
+  place-items: center;
+  color: #9aa8bb;
+  font-size: 12px;
+  background: #fbfcfe;
+}
+
+/* Ticket Priority */
+.priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 10px 0;
+}
+
+.priority-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #607087;
+  font-size: 12px;
+}
+
+  .priority-item strong {
+    margin-left: auto;
+    color: #253b5c;
+  }
+
+.priority-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.critical {
+  background: #e74c3c;
+}
+
+.high {
+  background: #ed8a35;
+}
+
+.medium {
+  background: #e6bd45;
+}
+
+.low {
+  background: #28a875;
+}
+
+/* Ticket Status Doughnut Chart */
+.status-chart-container {
+  width: 100%;
+  min-height: 300px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.status-chart {
+  position: relative;
+  width: 100%;
+  height: 300px;
+  min-height: 300px;
+}
+
+  .status-chart canvas {
+    display: block;
+    width: 100% !important;
+    height: 300px !important;
+    max-width: 100%;
+  }
+
+.chart-message {
+  padding: 30px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+  .chart-message.error {
+    color: #dc2626;
+  }
+
+/* Recent tickets */
+.recent-tickets {
+  margin-bottom: 20px;
+}
+
+.view-all {
+  border: 0;
+  background: #eaf2ff;
+  color: #1764d8;
+  border-radius: 7px;
+  padding: 9px 14px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+thead {
+  background: #f7f9fc;
+}
+
+th {
+  padding: 14px 13px;
+  color: #718199;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+td {
+  padding: 17px 13px;
+  border-bottom: 1px solid #edf1f6;
+  font-size: 12px;
+}
+
+.empty-table {
+  text-align: center;
+  color: #98a5b7;
+  padding: 35px 10px;
+}
+
+/* Footer */
+.dashboard-footer {
+  padding: 12px 0;
+  text-align: center;
+  color: #9aa6b7;
+  font-size: 10px;
+}
+
+/* Responsive layout */
+@media (max-width: 1100px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 75px;
+    min-width: 75px;
+    padding: 20px 9px;
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 0 0 25px;
+  }
+
+    .brand > div:last-child,
+    .sidebar-section,
+    .nav-item:not(.active):not(.logout) {
+      font-size: 0;
+    }
+
+  .nav-item {
+    justify-content: center;
+    padding: 13px 8px;
+  }
+
+    .nav-item span {
+      font-size: 19px;
+    }
+
+  .sidebar-bottom .nav-item {
+    font-size: 0;
+  }
+
+  .topbar {
+    padding: 17px 18px;
+  }
+
+  .dashboard-content {
+    padding: 23px 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    align-items: flex-start;
+  }
+
+    .topbar h1 {
+      font-size: 18px;
+    }
+
+  .profile > div:last-child {
+    display: none;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .date-label {
+    font-size: 9px;
+  }
+
+  .content-card {
+    padding: 16px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\admin\dashboard\dashboard.html ==========
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-logo">HD</div>
+      <div>
+        <h2>HelpDesk Pro</h2>
+        <span>Admin Portal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">MAIN MENU</div>
+
+    <nav class="sidebar-nav">
+
+      <a class="nav-item active">
+        <ng-icon name="lucideLayoutDashboard" size="19" />
+        <span>Dashboard</span>
+      </a>
+
+      <a class="nav-item" href="/admin/reports">
+        <ng-icon name="lucideUsers" size="19" />
+        <span>User Management</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideTicket" size="19" />
+        <span>All Tickets</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideTags" size="19" />
+        <span>Categories</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideChartPie" size="19" />
+        <span>Reports &amp; Analytics</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideBell" size="19" />
+        <span>Notifications</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+
+      <a class="nav-item">
+        <ng-icon name="lucideSettings" size="19" />
+        <span>Settings</span>
+      </a>
+
+      <a class="nav-item logout">
+        <ng-icon name="lucideLogOut" size="19" />
+        <span>Logout</span>
+      </a>
+
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p>Welcome to your IT service management workspace.</p>
+      </div>
+
+      <div class="topbar-actions">
+
+        <button class="icon-button" title="Notifications">
+          <ng-icon name="lucideBell" size="20" />
+        </button>
+
+        <div class="profile">
+
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong>Administrator</strong>
+            <span>System Admin</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- Dashboard Content -->
+    <section class="dashboard-content">
+
+      <!-- Section Heading -->
+      <div class="section-heading">
+
+        <div>
+          <h2>Overview</h2>
+          <p>Monitor your organization's support activities.</p>
+        </div>
+
+        <span class="date-label">ITSM Overview</span>
+
+      </div>
+
+      <!-- Dashboard Loading -->
+      <div *ngIf="loading" class="content-card chart-message">
+        Loading dashboard data...
+      </div>
+
+      <!-- Dashboard Error -->
+      <div *ngIf="errorMessage" class="content-card chart-message error">
+
+        {{ errorMessage }}
+
+        <button class="view-all" (click)="loadDashboard()">
+          Retry
+        </button>
+
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+
+          <div class="stat-icon blue">
+            <ng-icon name="lucideUsers" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Total Users</span>
+            <h2>{{ summary?.totalUsers ?? '--' }}</h2>
+            <small>Registered users</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon purple">
+            <ng-icon name="lucideTicket" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Total Tickets</span>
+            <h2>{{ summary?.totalTickets ?? '--' }}</h2>
+            <small>All support requests</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon orange">
+            <ng-icon name="lucideChartPie" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Open Tickets</span>
+            <h2>{{ summary?.openTickets ?? '--' }}</h2>
+            <small>Awaiting resolution</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon green">
+            <ng-icon name="lucideCircleCheck" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Resolved Tickets</span>
+            <h2>{{ summary?.resolvedTickets ?? '--' }}</h2>
+            <small>Successfully resolved</small>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Analytics -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Status Chart -->
+        <div class="content-card">
+
+          <div class="card-heading">
+
+            <div>
+              <h3>Ticket Status</h3>
+              <p>Overview of ticket progress</p>
+            </div>
+
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="statusLoading" class="chart-message">
+              Loading ticket status...
+            </div>
+
+            <div *ngIf="statusError" class="chart-message error">
+
+              {{ statusError }}
+
+              <button class="view-all" (click)="loadTicketStatus()">
+                Retry
+              </button>
+
+            </div>
+
+            <div *ngIf="!statusLoading && !statusError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="doughnutChartData"
+                      [type]="doughnutChartType"
+                      [options]="doughnutChartOptions">
+              </canvas>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Ticket Priority Chart -->
+        <div class="content-card">
+
+          <div class="card-heading">
+
+            <div>
+              <h3>Ticket Priority</h3>
+              <p>Support requests by priority</p>
+            </div>
+
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="priorityLoading" class="chart-message">
+              Loading ticket priority...
+            </div>
+
+            <div *ngIf="priorityError" class="chart-message error">
+
+              {{ priorityError }}
+
+              <button class="view-all" (click)="loadTicketPriority()">
+                Retry
+              </button>
+
+            </div>
+
+            <div *ngIf="!priorityLoading && !priorityError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="priorityChartData"
+                      [type]="priorityChartType"
+                      [options]="priorityChartOptions">
+              </canvas>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Recent Tickets -->
+      <div class="content-card recent-tickets">
+
+        <div class="card-heading">
+
+          <div>
+            <h3>Recent Tickets</h3>
+            <p>Latest support requests from employees</p>
+          </div>
+
+          <button class="view-all">View All</button>
+
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="ticketsLoading" class="chart-message">
+          Loading recent tickets...
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="ticketsError" class="chart-message error">
+
+          {{ ticketsError }}
+
+          <button class="view-all" (click)="loadRecentTickets()">
+            Retry
+          </button>
+
+        </div>
+
+        <!-- Tickets Table -->
+        <div class="table-wrapper"
+             *ngIf="!ticketsLoading && !ticketsError">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Subject</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let ticket of recentTickets">
+
+                <td>
+                  <strong>#{{ ticket.id }}</strong>
+                </td>
+
+                <td>
+                  <strong>{{ ticket.title }}</strong>
+                </td>
+
+                <td>
+                  Priority {{ ticket.priorityId }}
+                </td>
+
+                <td>
+                  <span class="ticket-status"
+                        [ngClass]="ticket.status.toLowerCase().replace(' ', '-')">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+
+                <td>
+
+                  <span *ngIf="ticket.assignedTo !== null">
+                    User #{{ ticket.assignedTo }}
+                  </span>
+
+                  <span *ngIf="ticket.assignedTo === null">
+                    Unassigned
+                  </span>
+
+                </td>
+
+              </tr>
+
+              <tr *ngIf="recentTickets.length === 0">
+                <td colspan="5" class="empty-table">
+                  No tickets available.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="dashboard-footer">
+        &copy; 2026 HelpDesk Pro. Enterprise IT Service Management.
+      </footer>
+
+    </section>
+
+  </main>
+
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\admin\dashboard\dashboard.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Dashboard } from './dashboard';
+
+describe('Dashboard', () => {
+  let component: Dashboard;
+  let fixture: ComponentFixture<Dashboard>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Dashboard],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Dashboard);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\admin\dashboard\dashboard.ts ==========
+
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+
+import { BaseChartDirective } from 'ng2-charts';
+
+import {
+  NgIcon,
+  provideIcons
+} from '@ng-icons/core';
+
+import {
+  lucideLayoutDashboard,
+  lucideUsers,
+  lucideTicket,
+  lucideTags,
+  lucideChartPie,
+  lucideBell,
+  lucideSettings,
+  lucideLogOut,
+  lucideCircleCheck
+} from '@ng-icons/lucide';
+
+import {
+  Chart,
+  ChartConfiguration,
+  ChartData,
+  DoughnutController,
+  ArcElement,
+  Tooltip,
+  Legend
+} from 'chart.js';
+
+import { Api } from '../../../core/services/api';
+
+Chart.register(
+  DoughnutController,
+  ArcElement,
+  Tooltip,
+  Legend
+);
+
+// Dashboard summary response
+interface AdminDashboardSummary {
+  totalTickets: number;
+  openTickets: number;
+  assignedTickets: number;
+  inProgressTickets: number;
+  resolvedTickets: number;
+  closedTickets: number;
+  totalUsers: number;
+  totalAgents: number;
+  totalEmployees: number;
+  unassignedTickets: number;
+  unreadNotifications: number;
+}
+
+// Ticket status chart response
+interface TicketStatus {
+  status: string;
+  totalTickets: number;
+}
+
+// Ticket priority chart response
+interface TicketPriority {
+  priorityName: string;
+  totalTickets: number;
+}
+
+// Recent tickets response
+interface RecentTicket {
+  id: number;
+  title: string;
+  description: string;
+  createdBy: number;
+  assignedTo: number | null;
+  categoryId: number;
+  priorityId: number;
+  status: string;
+  createdAt: string;
+}
+
+@Component({
+  selector: 'app-admin-dashboard',
+  standalone: true,
+
+  imports: [
+    CommonModule,
+    BaseChartDirective,
+    NgIcon
+  ],
+
+  providers: [
+    provideIcons({
+      lucideLayoutDashboard,
+      lucideUsers,
+      lucideTicket,
+      lucideTags,
+      lucideChartPie,
+      lucideBell,
+      lucideSettings,
+      lucideLogOut,
+      lucideCircleCheck
+    })
+  ],
+
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.css'
+})
+export class Dashboard implements OnInit {
+
+  // Dashboard summary
+  summary: AdminDashboardSummary | null = null;
+
+  loading = true;
+  errorMessage = '';
+
+  // Ticket status chart
+  statusLoading = true;
+  statusError = '';
+
+  doughnutChartType = 'doughnut' as const;
+
+  doughnutChartData: ChartData<'doughnut'> = {
+    labels: [],
+    datasets: [
+      {
+        data: [],
+        backgroundColor: [
+          '#2563eb',
+          '#f59e0b',
+          '#8b5cf6',
+          '#10b981',
+          '#64748b'
+        ],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }
+    ]
+  };
+
+  doughnutChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom'
+      }
+    }
+  };
+
+  // Ticket priority chart
+  priorityLoading = true;
+  priorityError = '';
+
+  priorityChartType = 'doughnut' as const;
+
+  priorityChartData: ChartData<'doughnut'> = {
+    labels: [],
+    datasets: [
+      {
+        data: [],
+        backgroundColor: [
+          '#10b981',
+          '#3b82f6',
+          '#f59e0b',
+          '#ef4444'
+        ],
+        borderWidth: 2,
+        borderColor: '#ffffff'
+      }
+    ]
+  };
+
+  priorityChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom'
+      }
+    }
+  };
+
+  // Recent tickets
+  recentTickets: RecentTicket[] = [];
+
+  ticketsLoading = true;
+  ticketsError = '';
+
+  constructor(
+    private api: Api,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    this.loadDashboard();
+    this.loadTicketStatus();
+    this.loadTicketPriority();
+    this.loadRecentTickets();
+  }
+
+  // Load dashboard summary
+  loadDashboard(): void {
+
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.api.get<AdminDashboardSummary>(
+      'dashboard/admin'
+    ).subscribe({
+
+      next: (response: AdminDashboardSummary) => {
+
+        console.log('ADMIN DASHBOARD RESPONSE:', response);
+
+        this.summary = response;
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Admin dashboard API error:', error);
+
+        this.errorMessage = 'Unable to load dashboard data.';
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+  // Load ticket status chart
+  loadTicketStatus(): void {
+
+    this.statusLoading = true;
+    this.statusError = '';
+
+    this.api.get<TicketStatus[]>(
+      'dashboard/charts/status'
+    ).subscribe({
+
+      next: (response: TicketStatus[]) => {
+
+        console.log('TICKET STATUS RESPONSE:', response);
+
+        this.doughnutChartData = {
+          labels: response.map(item => item.status),
+          datasets: [
+            {
+              data: response.map(item => item.totalTickets),
+              backgroundColor: [
+                '#2563eb',
+                '#f59e0b',
+                '#8b5cf6',
+                '#10b981',
+                '#64748b'
+              ],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }
+          ]
+        };
+
+        this.statusLoading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Ticket status API error:', error);
+
+        this.statusError = 'Unable to load ticket status.';
+        this.statusLoading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+  // Load ticket priority chart
+  loadTicketPriority(): void {
+
+    this.priorityLoading = true;
+    this.priorityError = '';
+
+    this.api.get<TicketPriority[]>(
+      'dashboard/charts/priority'
+    ).subscribe({
+
+      next: (response: TicketPriority[]) => {
+
+        console.log('TICKET PRIORITY RESPONSE:', response);
+
+        this.priorityChartData = {
+          labels: response.map(item => item.priorityName),
+          datasets: [
+            {
+              data: response.map(item => item.totalTickets),
+              backgroundColor: [
+                '#10b981',
+                '#3b82f6',
+                '#f59e0b',
+                '#ef4444'
+              ],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }
+          ]
+        };
+
+        this.priorityLoading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Ticket priority API error:', error);
+
+        this.priorityError = 'Unable to load ticket priority.';
+        this.priorityLoading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+  // Load recent tickets
+  loadRecentTickets(): void {
+
+    this.ticketsLoading = true;
+    this.ticketsError = '';
+
+    this.api.get<RecentTicket[]>(
+      'tickets'
+    ).subscribe({
+
+      next: (response: RecentTicket[]) => {
+
+        console.log('RECENT TICKETS RESPONSE:', response);
+
+        this.recentTickets = [...response]
+          .sort(
+            (a, b) =>
+              new Date(b.createdAt).getTime() -
+              new Date(a.createdAt).getTime()
+          )
+          .slice(0, 5);
+
+        this.ticketsLoading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Recent tickets API error:', error);
+
+        this.ticketsError = 'Unable to load recent tickets.';
+        this.ticketsLoading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\agent\dashboard\dashboard.css ==========
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\agent\dashboard\dashboard.html ==========
+<p>dashboard works!</p>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\agent\dashboard\dashboard.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Dashboard } from './dashboard';
+
+describe('Dashboard', () => {
+  let component: Dashboard;
+  let fixture: ComponentFixture<Dashboard>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Dashboard],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Dashboard);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\agent\dashboard\dashboard.ts ==========
+import { Component } from '@angular/core';
+
+@Component({
+  imports: [],
+  selector: 'app-agent-dashboard',
+  styleUrl: './dashboard.css',
+  templateUrl: './dashboard.html',
+})
+export class Dashboard {}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\auth\login\login.css ==========
+
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 35px;
+  background: #f1f5f9;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.login-container {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 1100px;
+  min-height: 650px;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 18px;
+  box-shadow: 0 20px 60px rgba(15, 35, 70, 0.12);
+}
+
+/* Branding section */
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  padding: 65px;
+  color: #ffffff;
+  background: linear-gradient(145deg, #123b80, #092653);
+}
+
+.brand-content {
+  max-width: 420px;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  margin-bottom: 25px;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #155eef;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.login-brand h1 {
+  margin: 0;
+  font-size: 35px;
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+
+.brand-subtitle {
+  margin-top: 10px;
+  color: #c8d8f4;
+  font-size: 14px;
+}
+
+.brand-divider {
+  width: 55px;
+  height: 4px;
+  margin: 45px 0 30px;
+  border-radius: 5px;
+  background: #72a7ff;
+}
+
+.login-brand h2 {
+  margin-bottom: 15px;
+  font-size: 27px;
+}
+
+.login-brand p {
+  color: #d4e0f4;
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.brand-footer {
+  margin-top: 65px;
+  color: #b9cdec;
+  font-size: 13px;
+}
+
+/* Login form section */
+
+.login-form-section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 55px;
+}
+
+.login-form-wrapper {
+  width: 100%;
+  max-width: 380px;
+}
+
+.mobile-logo {
+  display: none;
+}
+
+.form-heading {
+  margin-bottom: 35px;
+}
+
+  .form-heading h2 {
+    margin: 0 0 10px;
+    color: #172b4d;
+    font-size: 29px;
+    font-weight: 750;
+  }
+
+  .form-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+.form-group {
+  margin-bottom: 23px;
+}
+
+  .form-group label {
+    display: block;
+    margin-bottom: 9px;
+    color: #26364d;
+    font-size: 14px;
+    font-weight: 650;
+  }
+
+  .form-group input {
+    width: 100%;
+    height: 49px;
+    padding: 0 14px;
+    border: 1px solid #d5dce7;
+    border-radius: 8px;
+    outline: none;
+    background: #ffffff;
+    color: #172b4d;
+    font-size: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+    .form-group input::placeholder {
+      color: #9aa6b6;
+    }
+
+    .form-group input:focus {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+    }
+
+.password-wrapper {
+  position: relative;
+}
+
+  .password-wrapper input {
+    padding-right: 65px;
+  }
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 13px;
+  transform: translateY(-50%);
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.error-message {
+  margin-bottom: 18px;
+  padding: 11px 13px;
+  border: 1px solid #fecaca;
+  border-radius: 7px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.login-button {
+  width: 100%;
+  height: 49px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #155eef;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+  .login-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    background: #104ac4;
+  }
+
+  .login-button:disabled {
+    cursor: not-allowed;
+    opacity: 0.65;
+  }
+
+.login-footer {
+  margin-top: 55px;
+  text-align: center;
+}
+
+  .login-footer p {
+    margin-bottom: 12px;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  .login-footer span {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+/* Responsive design */
+
+@media (max-width: 900px) {
+  .login-page {
+    padding: 20px;
+  }
+
+  .login-container {
+    max-width: 650px;
+    grid-template-columns: 1fr;
+  }
+
+  .login-brand {
+    display: none;
+  }
+
+  .login-form-section {
+    padding: 55px 35px;
+  }
+
+  .mobile-logo {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 45px;
+    color: #172b4d;
+    font-size: 21px;
+    font-weight: 750;
+  }
+
+    .mobile-logo .brand-logo {
+      width: 45px;
+      height: 45px;
+      margin: 0;
+      background: #eaf1ff;
+      font-size: 17px;
+    }
+}
+
+@media (max-width: 480px) {
+  .login-page {
+    padding: 0;
+    background: #ffffff;
+  }
+
+  .login-container {
+    min-height: 100vh;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .login-form-section {
+    padding: 35px 24px;
+  }
+
+  .form-heading h2 {
+    font-size: 26px;
+  }
+
+  .login-footer {
+    margin-top: 40px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\auth\login\login.html ==========
+
+<div class="login-page">
+
+  <div class="login-container">
+
+    <!-- Left Branding Section -->
+    <div class="login-brand">
+      <div class="brand-content">
+        <div class="brand-logo">HD</div>
+
+        <h1>HelpDesk Pro</h1>
+
+        <p class="brand-subtitle">
+          Enterprise IT Service Management
+        </p>
+
+        <div class="brand-divider"></div>
+
+        <h2>IT Support, Simplified.</h2>
+
+        <p>
+          A centralized platform to manage support requests,
+          track issues and deliver faster IT solutions.
+        </p>
+
+        <div class="brand-footer">
+          Smart Support. Better Productivity.
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Login Section -->
+    <div class="login-form-section">
+
+      <div class="login-form-wrapper">
+
+        <div class="mobile-logo">
+          <div class="brand-logo">HD</div>
+          <span>HelpDesk Pro</span>
+        </div>
+
+        <div class="form-heading">
+          <h2>Welcome Back</h2>
+          <p>Sign in to access your support workspace.</p>
+        </div>
+
+        <form (ngSubmit)="onLogin()" #loginForm="ngForm">
+
+          <div class="form-group">
+            <label for="username">Username</label>
+
+            <input type="text"
+                   id="username"
+                   name="username"
+                   [(ngModel)]="username"
+                   placeholder="Enter your username"
+                   autocomplete="username"
+                   required />
+          </div>
+
+          <div class="form-group">
+            <label for="password">Password</label>
+
+            <div class="password-wrapper">
+              <input [type]="showPassword ? 'text' : 'password'"
+                     id="password"
+                     name="password"
+                     [(ngModel)]="password"
+                     placeholder="Enter your password"
+                     autocomplete="current-password"
+                     required />
+
+              <button type="button"
+                      class="password-toggle"
+                      (click)="showPassword = !showPassword">
+                {{ showPassword ? 'Hide' : 'Show' }}
+              </button>
+            </div>
+          </div>
+
+          <div class="error-message" *ngIf="errorMessage">
+            {{ errorMessage }}
+          </div>
+
+          <button type="submit"
+                  class="login-button"
+                  [disabled]="loading || loginForm.invalid">
+            <span *ngIf="!loading">Sign In</span>
+            <span *ngIf="loading">Signing In...</span>
+          </button>
+
+        </form>
+
+        <div class="login-footer">
+          <p>Secure access to your IT support workspace.</p>
+          <span>Â© 2026 HelpDesk Pro. All rights reserved.</span>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\auth\login\login.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Login } from './login';
+
+describe('Login', () => {
+  let component: Login;
+  let fixture: ComponentFixture<Login>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Login],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Login);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\auth\login\login.ts ==========
+import { Component } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+import { Auth } from '../../../core/services/auth';
+@Component({
+  imports: [CommonModule, FormsModule],
+  selector: 'app-login',
+  standalone: true,
+  styleUrl: './login.css',
+  templateUrl: './login.html',
+})
+export class Login {
+  username = '';
+  password = '';
+
+  showPassword = false;
+  loading = false;
+  errorMessage = '';
+
+  constructor(
+    private auth: Auth,
+    private router: Router
+  ) { }
+
+  onLogin(): void {
+    this.errorMessage = '';
+
+    if (!this.username.trim() || !this.password) {
+      this.errorMessage = 'Please enter your username and password.';
+      return;
+    }
+
+    this.loading = true;
+
+    this.auth.login(this.username.trim(), this.password).subscribe({
+      next: () => {
+        this.loading = false;
+
+        const role = this.auth.getRole()?.toLowerCase();
+
+        if (role === 'admin') {
+          this.router.navigate(['/admin']);
+        } else if (role === 'agent') {
+          this.router.navigate(['/agent']);
+        } else if (role === 'employee') {
+          this.router.navigate(['/employee']);
+        } else {
+          this.auth.logout();
+          this.errorMessage = 'Unable to identify your account role. Please contact the administrator.';
+        }
+      },
+      error: (error) => {
+        this.loading = false;
+        this.errorMessage =
+          error.error?.message || 'Invalid username or password.';
+      }
+    });
+  
+  }
+}
+  
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\employee\dashboard\dashboard.css ==========
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\employee\dashboard\dashboard.html ==========
+<p>dashboard works!</p>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\employee\dashboard\dashboard.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Dashboard } from './dashboard';
+
+describe('Dashboard', () => {
+  let component: Dashboard;
+  let fixture: ComponentFixture<Dashboard>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [Dashboard],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(Dashboard);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\employee\dashboard\dashboard.ts ==========
+import { Component } from '@angular/core';
+
+@Component({
+  imports: [],
+  selector: 'app-employee-dashboard',
+  styleUrl: './dashboard.css',
+  templateUrl: './dashboard.html',
+})
+export class Dashboard {}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\reports\reports.css ==========
+/* =========================================
+   HELP DESK PRO - REPORTS & ANALYTICS
+========================================= */
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f4f7fb;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: #1e293b;
+}
+
+/* Sidebar */
+.sidebar {
+  width: 260px;
+  min-width: 260px;
+  background: #10264b;
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  box-sizing: border-box;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 8px 30px;
+}
+
+.brand-logo {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #2563eb;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.brand h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.brand span {
+  display: block;
+  margin-top: 4px;
+  color: #a9bad4;
+  font-size: 12px;
+}
+
+.sidebar-section {
+  color: #8fa4c3;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  padding: 12px 12px;
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  color: #d5deec;
+  text-decoration: none;
+  font-size: 14px;
+  transition: background 0.2s ease;
+  cursor: pointer;
+}
+
+.nav-item span {
+  width: 20px;
+  text-align: center;
+  font-size: 17px;
+}
+
+.nav-item:hover {
+  background: #1d3b68;
+  color: #ffffff;
+}
+
+.nav-item.active {
+  background: #2563eb;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 25px;
+}
+
+.nav-item.logout {
+  color: #fca5a5;
+}
+
+/* Main Content */
+.main-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topbar */
+.topbar {
+  min-height: 90px;
+  background: #ffffff;
+  border-bottom: 1px solid #e8edf4;
+  padding: 18px 32px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-sizing: border-box;
+}
+
+.topbar h1 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.topbar p {
+  margin: 6px 0 0;
+  color: #718096;
+  font-size: 13px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+
+.icon-button {
+  width: 38px;
+  height: 38px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  cursor: pointer;
+  font-size: 18px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #1d4ed8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.profile strong {
+  display: block;
+  color: #26364b;
+  font-size: 13px;
+}
+
+.profile span {
+  display: block;
+  margin-top: 4px;
+  color: #8794a8;
+  font-size: 11px;
+}
+
+/* Page Content */
+.dashboard-content {
+  width: 100%;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 28px 32px;
+  box-sizing: border-box;
+}
+
+.section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 24px;
+}
+
+.section-heading h2 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 21px;
+}
+
+.section-heading p {
+  margin: 7px 0 0;
+  color: #7b8798;
+  font-size: 13px;
+}
+
+.date-label {
+  padding: 9px 15px;
+  border-radius: 8px;
+  background: #eaf1ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Summary Cards */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.stat-card {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 22px 18px;
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(20, 40, 80, 0.035);
+}
+
+.stat-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 11px;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.stat-icon.blue {
+  background: #e9f1ff;
+  color: #2563eb;
+}
+
+.stat-icon.purple {
+  background: #f0eaff;
+  color: #805ad5;
+}
+
+.stat-icon.orange {
+  background: #fff3e6;
+  color: #ea8b25;
+}
+
+.stat-icon.green {
+  background: #e5f8ee;
+  color: #16a36a;
+}
+
+.stat-info {
+  min-width: 0;
+}
+
+.stat-info span {
+  color: #718096;
+  font-size: 12px;
+}
+
+.stat-info h2 {
+  margin: 6px 0;
+  color: #172b4d;
+  font-size: 26px;
+  font-weight: 700;
+}
+
+.stat-info small {
+  color: #9aa5b5;
+  font-size: 11px;
+}
+
+/* Analytics Grid */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 22px;
+}
+
+/* Chart Cards */
+.content-card {
+  min-width: 0;
+  background: #ffffff;
+  border: 1px solid #edf0f5;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(20, 40, 80, 0.035);
+  box-sizing: border-box;
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18px;
+}
+
+.card-heading h3 {
+  margin: 0;
+  color: #26364b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.card-heading p {
+  margin: 6px 0 0;
+  color: #94a0b1;
+  font-size: 12px;
+}
+
+.status-chart-container {
+  position: relative;
+  width: 100%;
+  height: 290px;
+}
+
+.status-chart {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Loading and Error */
+.chart-message {
+  min-height: 90px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+  color: #718096;
+  text-align: center;
+  font-size: 13px;
+}
+
+.chart-message.error {
+  color: #dc2626;
+}
+
+.view-all {
+  border: 0;
+  background: #eaf1ff;
+  color: #2563eb;
+  padding: 8px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-all:hover {
+  background: #dbe8ff;
+}
+
+/* Footer */
+.dashboard-footer {
+  padding: 22px 0 8px;
+  color: #9aa5b5;
+  text-align: center;
+  font-size: 12px;
+}
+
+/* Tablet */
+@media (max-width: 1100px) {
+  .sidebar {
+    width: 230px;
+    min-width: 230px;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dashboard-content {
+    padding: 24px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 760px) {
+  .admin-layout {
+    flex-direction: column;
+  }
+
+  .sidebar {
+    width: 100%;
+    min-width: 0;
+    padding: 15px;
+  }
+
+  .brand {
+    padding-bottom: 15px;
+  }
+
+  .sidebar-section {
+    display: none;
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 5px;
+  }
+
+  .nav-item {
+    white-space: nowrap;
+    padding: 10px;
+    font-size: 12px;
+  }
+
+  .sidebar-bottom {
+    margin-top: 10px;
+    padding-top: 5px;
+    flex-direction: row;
+  }
+
+  .topbar {
+    padding: 16px;
+    align-items: flex-start;
+  }
+
+  .topbar h1 {
+    font-size: 19px;
+  }
+
+  .topbar-actions {
+    gap: 10px;
+  }
+
+  .profile span {
+    display: none;
+  }
+
+  .dashboard-content {
+    padding: 18px 14px;
+  }
+
+  .analytics-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .topbar {
+    flex-direction: column;
+  }
+
+  .topbar-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .content-card {
+    padding: 16px;
+  }
+
+  .status-chart-container {
+    height: 250px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\reports\reports.html ==========
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">HD</div>
+      <div>
+        <h2>HelpDesk Pro</h2>
+        <span>Admin Portal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">MAIN MENU</div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="/admin">
+        <span>◈</span> Dashboard
+      </a>
+
+      <a class="nav-item">
+        <span>♙</span> User Management
+      </a>
+
+      <a class="nav-item">
+        <span>▤</span> All Tickets
+      </a>
+
+      <a class="nav-item">
+        <span>▧</span> Categories
+      </a>
+
+      <a class="nav-item active" href="/admin/reports">
+        <span>▥</span> Reports &amp; Analytics
+      </a>
+
+      <a class="nav-item">
+        <span>♧</span> Notifications
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a class="nav-item">
+        <span>⚙</span> Settings
+      </a>
+
+      <a class="nav-item logout" href="/">
+        <span>↪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div>
+        <h1>Reports &amp; Analytics</h1>
+        <p>Analyze support performance and ticket trends.</p>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-button" title="Notifications">♧</button>
+
+        <div class="profile">
+          <div class="profile-avatar">A</div>
+          <div>
+            <strong>Administrator</strong>
+            <span>System Admin</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Reports Content -->
+    <section class="dashboard-content">
+
+      <!-- Heading -->
+      <div class="section-heading">
+        <div>
+          <h2>Analytics Overview</h2>
+          <p>Real-time insights from your HelpDesk Pro system.</p>
+        </div>
+
+        <span class="date-label">Reports Dashboard</span>
+      </div>
+
+      <!-- Summary Loading -->
+      <div *ngIf="summaryLoading" class="content-card chart-message">
+        Loading report summary...
+      </div>
+
+      <!-- Summary Error -->
+      <div *ngIf="summaryError" class="content-card chart-message error">
+        {{ summaryError }}
+
+        <button class="view-all" (click)="loadSummary()">
+          Retry
+        </button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon purple">▤</div>
+          <div class="stat-info">
+            <span>Total Tickets</span>
+            <h2>{{ summary?.totalTickets ?? '--' }}</h2>
+            <small>All support requests</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon orange">◷</div>
+          <div class="stat-info">
+            <span>Open Tickets</span>
+            <h2>{{ summary?.openTickets ?? '--' }}</h2>
+            <small>Awaiting resolution</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon green">✓</div>
+          <div class="stat-info">
+            <span>Resolved Tickets</span>
+            <h2>{{ summary?.resolvedTickets ?? '--' }}</h2>
+            <small>Successfully resolved</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon blue">♙</div>
+          <div class="stat-info">
+            <span>Total Users</span>
+            <h2>{{ summary?.totalUsers ?? '--' }}</h2>
+            <small>Registered users</small>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- First Analytics Row -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Status -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Status Distribution</h3>
+              <p>Breakdown of tickets by current status</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="statusLoading" class="chart-message">
+              Loading ticket status...
+            </div>
+
+            <div *ngIf="statusError" class="chart-message error">
+              {{ statusError }}
+
+              <button class="view-all" (click)="loadStatusReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!statusLoading && !statusError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="statusChartData"
+                      [type]="statusChartType"
+                      [options]="statusChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Ticket Priority -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Priority Analysis</h3>
+              <p>Support requests grouped by priority</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="priorityLoading" class="chart-message">
+              Loading ticket priority...
+            </div>
+
+            <div *ngIf="priorityError" class="chart-message error">
+              {{ priorityError }}
+
+              <button class="view-all" (click)="loadPriorityReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!priorityLoading && !priorityError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="priorityChartData"
+                      [type]="priorityChartType"
+                      [options]="priorityChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Second Analytics Row -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Category -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Category Analysis</h3>
+              <p>Distribution of support requests by category</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="categoryLoading" class="chart-message">
+              Loading ticket categories...
+            </div>
+
+            <div *ngIf="categoryError" class="chart-message error">
+              {{ categoryError }}
+
+              <button class="view-all" (click)="loadCategoryReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!categoryLoading && !categoryError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="categoryChartData"
+                      [type]="categoryChartType"
+                      [options]="categoryChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Ticket Trends -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Monthly Ticket Trends</h3>
+              <p>Monthly support request activity</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="monthlyLoading" class="chart-message">
+              Loading monthly ticket trends...
+            </div>
+
+            <div *ngIf="monthlyError" class="chart-message error">
+              {{ monthlyError }}
+
+              <button class="view-all" (click)="loadMonthlyReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!monthlyLoading && !monthlyError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="monthlyChartData"
+                      [type]="monthlyChartType"
+                      [options]="monthlyChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="dashboard-footer">
+        © 2026 HelpDesk Pro. Enterprise IT Service Management.
+      </footer>
+
+    </section>
+  </main>
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\reports\reports.ts ==========
+import {
+    Component,
+    OnInit,
+    ChangeDetectorRef
+  } from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import { BaseChartDirective } from 'ng2-charts';
+
+import {
+  Chart,
+  ChartConfiguration,
+  ChartData,
+  DoughnutController,
+  ArcElement,
+  BarController,
+  BarElement,
+  LineController,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend
+} from 'chart.js';
+
+import { Api } from '../../core/services/api';
+
+Chart.register(
+  DoughnutController,
+  ArcElement,
+  BarController,
+  BarElement,
+  LineController,
+  LineElement,
+  PointElement,
+  CategoryScale,
+  LinearScale,
+  Tooltip,
+  Legend
+);
+
+// Dashboard summary
+interface DashboardSummary {
+  totalTickets: number;
+  openTickets: number;
+  assignedTickets: number;
+  inProgressTickets: number;
+  resolvedTickets: number;
+  closedTickets: number;
+  totalUsers: number;
+  totalAgents: number;
+  totalEmployees: number;
+  unassignedTickets: number;
+  unreadNotifications: number;
+}
+
+// Status response
+interface TicketStatus {
+  status: string;
+  totalTickets: number;
+}
+
+// Priority response
+interface TicketPriority {
+  priorityName: string;
+  totalTickets: number;
+}
+
+// Category response
+interface TicketCategory {
+  categoryName: string;
+  totalTickets: number;
+}
+
+// Monthly response
+interface MonthlyTicket {
+  month: string;
+  totalTickets: number;
+}
+
+@Component({
+  selector: 'app-reports',
+  standalone: true,
+  imports: [
+    CommonModule,
+    BaseChartDirective
+  ],
+  templateUrl: './reports.html',
+  styleUrl: './reports.css'
+})
+export class Reports implements OnInit {
+
+  summary: DashboardSummary | null = null;
+
+  summaryLoading = true;
+  summaryError = '';
+
+  statusLoading = true;
+  statusError = '';
+
+  priorityLoading = true;
+  priorityError = '';
+
+  categoryLoading = true;
+  categoryError = '';
+
+  monthlyLoading = true;
+  monthlyError = '';
+
+  // Ticket Status Doughnut Chart
+  statusChartType = 'doughnut' as const;
+
+  statusChartData: ChartData<'doughnut'> = {
+    labels: [],
+    datasets: [{
+      data: [],
+      backgroundColor: [
+        '#2563eb',
+        '#f59e0b',
+        '#8b5cf6',
+        '#10b981',
+        '#64748b'
+      ],
+      borderWidth: 2,
+      borderColor: '#ffffff'
+    }]
+  };
+
+  statusChartOptions: ChartConfiguration<'doughnut'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        position: 'bottom'
+      }
+    }
+  };
+
+  // Ticket Priority Bar Chart
+  priorityChartType = 'bar' as const;
+
+  priorityChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [{
+      label: 'Total Tickets',
+      data: [],
+      backgroundColor: '#3b82f6',
+      borderRadius: 6
+    }]
+  };
+
+  priorityChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          precision: 0
+        }
+      }
+    }
+  };
+
+  // Ticket Category Bar Chart
+  categoryChartType = 'bar' as const;
+
+  categoryChartData: ChartData<'bar'> = {
+    labels: [],
+    datasets: [{
+      label: 'Total Tickets',
+      data: [],
+      backgroundColor: '#8b5cf6',
+      borderRadius: 6
+    }]
+  };
+
+  categoryChartOptions: ChartConfiguration<'bar'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    indexAxis: 'y',
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        ticks: {
+          precision: 0
+        }
+      }
+    }
+  };
+
+  // Monthly Ticket Line Chart
+  monthlyChartType = 'line' as const;
+
+  monthlyChartData: ChartData<'line'> = {
+    labels: [],
+    datasets: [{
+      label: 'Total Tickets',
+      data: [],
+      borderColor: '#2563eb',
+      backgroundColor: 'rgba(37, 99, 235, 0.12)',
+      fill: true,
+      tension: 0.35,
+      pointRadius: 5,
+      pointBackgroundColor: '#2563eb'
+    }]
+  };
+
+  monthlyChartOptions: ChartConfiguration<'line'>['options'] = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false
+      }
+    },
+    scales: {
+      y: {
+        beginAtZero: true,
+        ticks: {
+          precision: 0
+        }
+      }
+    }
+  };
+
+  constructor(
+    private api: Api,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    this.loadSummary();
+    this.loadStatusReport();
+    this.loadPriorityReport();
+    this.loadCategoryReport();
+    this.loadMonthlyReport();
+  }
+
+  loadSummary(): void {
+    this.summaryLoading = true;
+    this.summaryError = '';
+
+    this.api.get<DashboardSummary>(
+      'dashboard/admin'
+    ).subscribe({
+      next: (response) => {
+        this.summary = response;
+        this.summaryLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Reports summary error:', error);
+        this.summaryError = 'Unable to load report summary.';
+        this.summaryLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadStatusReport(): void {
+    this.statusLoading = true;
+    this.statusError = '';
+
+    this.api.get<TicketStatus[]>(
+      'dashboard/charts/status'
+    ).subscribe({
+      next: (response) => {
+        this.statusChartData = {
+          labels: response.map(item => item.status),
+          datasets: [{
+            data: response.map(item => item.totalTickets),
+            backgroundColor: [
+              '#2563eb',
+              '#f59e0b',
+              '#8b5cf6',
+              '#10b981',
+              '#64748b'
+            ],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        };
+
+        this.statusLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Status report error:', error);
+        this.statusError = 'Unable to load ticket status report.';
+        this.statusLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadPriorityReport(): void {
+    this.priorityLoading = true;
+    this.priorityError = '';
+
+    this.api.get<TicketPriority[]>(
+      'dashboard/charts/priority'
+    ).subscribe({
+      next: (response) => {
+        this.priorityChartData = {
+          labels: response.map(item => item.priorityName),
+          datasets: [{
+            label: 'Total Tickets',
+            data: response.map(item => item.totalTickets),
+            backgroundColor: '#3b82f6',
+            borderRadius: 6
+          }]
+        };
+
+        this.priorityLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Priority report error:', error);
+        this.priorityError = 'Unable to load ticket priority report.';
+        this.priorityLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadCategoryReport(): void {
+    this.categoryLoading = true;
+    this.categoryError = '';
+
+    this.api.get<TicketCategory[]>(
+      'dashboard/charts/category'
+    ).subscribe({
+      next: (response) => {
+        this.categoryChartData = {
+          labels: response.map(item => item.categoryName),
+          datasets: [{
+            label: 'Total Tickets',
+            data: response.map(item => item.totalTickets),
+            backgroundColor: '#8b5cf6',
+            borderRadius: 6
+          }]
+        };
+
+        this.categoryLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Category report error:', error);
+        this.categoryError = 'Unable to load ticket category report.';
+        this.categoryLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  loadMonthlyReport(): void {
+    this.monthlyLoading = true;
+    this.monthlyError = '';
+
+    this.api.get<MonthlyTicket[]>(
+      'dashboard/charts/monthly'
+    ).subscribe({
+      next: (response) => {
+        this.monthlyChartData = {
+          labels: response.map(item => item.month),
+          datasets: [{
+            label: 'Total Tickets',
+            data: response.map(item => item.totalTickets),
+            borderColor: '#2563eb',
+            backgroundColor: 'rgba(37, 99, 235, 0.12)',
+            fill: true,
+            tension: 0.35,
+            pointRadius: 5,
+            pointBackgroundColor: '#2563eb'
+          }]
+        };
+
+        this.monthlyLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error: unknown) => {
+        console.error('Monthly report error:', error);
+        this.monthlyError = 'Unable to load monthly ticket report.';
+        this.monthlyLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+}
+
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-attachments\ticket-attachments.css ==========
+
+/* =========================================
+   TICKET ATTACHMENTS - ENTERPRISE UI
+========================================= */
+
+.attachments-section {
+  width: 100%;
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* SECTION HEADER */
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+  .section-header h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172b4d;
+  }
+
+  .section-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+.refresh-btn {
+  padding: 9px 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+  .refresh-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  .refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+/* UPLOAD CARD */
+
+.upload-card,
+.attachment-list-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.upload-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+  .upload-heading h3,
+  .list-header h3 {
+    margin: 0;
+    color: #172b4d;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .upload-heading span {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+/* UPLOAD CONTROLS */
+
+.upload-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+  .upload-controls input[type="file"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px;
+    border: 1px dashed #b8c7dc;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+    .upload-controls input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      padding: 7px 12px;
+      border: none;
+      border-radius: 5px;
+      background: #e8efff;
+      color: #155eef;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+.upload-btn {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #155eef;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+  .upload-btn:hover:not(:disabled) {
+    background: #104ac0;
+  }
+
+  .upload-btn:disabled {
+    background: #a5b4c8;
+    cursor: not-allowed;
+  }
+
+/* SELECTED FILE */
+
+.selected-file {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* SUCCESS AND ERROR MESSAGES */
+
+.success-message,
+.error-message {
+  margin: 14px 0 0;
+  padding: 11px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.success-message {
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.error-message {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+/* ATTACHMENT LIST HEADER */
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.attachment-count {
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #155eef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* LOADING STATE */
+
+.loading-state {
+  padding: 30px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+  padding: 35px 15px;
+  text-align: center;
+  border: 1px dashed #dbe3ef;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.empty-icon {
+  margin-bottom: 12px;
+  font-size: 32px;
+}
+
+.empty-state h3 {
+  margin: 0 0 7px;
+  color: #334155;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* ATTACHMENT ITEM */
+
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 4px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+  .attachment-item:last-child {
+    border-bottom: none;
+  }
+
+.file-icon {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #eff6ff;
+  font-size: 21px;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+  .file-info h4 {
+    margin: 0 0 6px;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .file-info p {
+    margin: 0 0 5px;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  .file-info small {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+/* DOWNLOAD BUTTON */
+
+.download-btn {
+  padding: 8px 13px;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #155eef;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+  .download-btn:hover {
+    background: #eff6ff;
+    border-color: #155eef;
+  }
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .attachments-section {
+    margin-top: 20px;
+    gap: 16px;
+  }
+
+  .upload-card,
+  .attachment-list-card {
+    padding: 16px;
+  }
+
+  .upload-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .upload-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+    .upload-controls input[type="file"] {
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+  .upload-btn {
+    width: 100%;
+  }
+
+  .attachment-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .file-info {
+    width: calc(100% - 60px);
+  }
+
+  .download-btn {
+    margin-left: 58px;
+  }
+}
+
+@media (max-width: 480px) {
+  .section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .refresh-btn {
+    width: 100%;
+  }
+
+  .section-header h2 {
+    font-size: 19px;
+  }
+
+  .list-header {
+    align-items: flex-start;
+  }
+
+  .attachment-item {
+    gap: 10px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-attachments\ticket-attachments.html ==========
+
+<section class="attachments-section">
+
+  <div class="section-header">
+    <div>
+      <h2>Ticket Attachments</h2>
+      <p>Files and documents attached to this ticket.</p>
+    </div>
+
+    <button class="refresh-btn"
+            type="button"
+            (click)="loadAttachments()"
+            [disabled]="loading">
+      â†» Refresh
+    </button>
+  </div>
+
+  <!-- Upload Area -->
+  <div class="upload-card">
+    <div class="upload-heading">
+      <h3>Upload a File</h3>
+      <span>Maximum file size: 5 MB</span>
+    </div>
+
+    <div class="upload-controls">
+      <input type="file"
+             accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt,.xlsx"
+             (change)="onFileSelected($event)" />
+
+      <button type="button"
+              class="upload-btn"
+              (click)="uploadFile()"
+              [disabled]="!selectedFile || uploading">
+        {{ uploading ? 'Uploading...' : 'Upload Attachment' }}
+      </button>
+    </div>
+
+    <p class="selected-file" *ngIf="selectedFile">
+      Selected: {{ selectedFile.name }}
+    </p>
+
+    <p class="success-message" *ngIf="successMessage">
+      âœ“ {{ successMessage }}
+    </p>
+
+    <p class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+  </div>
+
+  <!-- Attachment List -->
+  <div class="attachment-list-card">
+
+    <div class="list-header">
+      <h3>Uploaded Files</h3>
+      <span class="attachment-count">
+        {{ attachments.length }} Files
+      </span>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      Loading attachments...
+    </div>
+
+    <div class="empty-state"
+         *ngIf="!loading && !errorMessage && attachments.length === 0">
+      <div class="empty-icon">ðŸ“Ž</div>
+      <h3>No Attachments Yet</h3>
+      <p>Upload a document or image related to this ticket.</p>
+    </div>
+
+    <div class="attachment-list"
+         *ngIf="!loading && attachments.length > 0">
+
+      <div class="attachment-item"
+           *ngFor="let attachment of attachments">
+
+        <div class="file-icon">ðŸ“„</div>
+
+        <div class="file-info">
+          <h4>{{ attachment.fileName }}</h4>
+          <p>
+            {{ attachment.contentType }}
+            Â· {{ (attachment.fileSize / 1024).toFixed(2) }} KB
+          </p>
+          <small>
+            Uploaded:
+            {{ attachment.uploadedAt | date:'medium' }}
+          </small>
+        </div>
+
+        <button type="button"
+                class="download-btn"
+                (click)="downloadAttachment(attachment.id)">
+          â†“ Download
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-attachments\ticket-attachments.ts ==========
+
+import {
+  Component,
+  Input,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectorRef,
+  inject
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { Api } from '../../../core/services/api';
+
+@Component({
+  selector: 'app-ticket-attachments',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './ticket-attachments.html',
+  styleUrl: './ticket-attachments.css'
+})
+export class TicketAttachments implements OnInit, OnChanges {
+
+  @Input() ticketId!: number;
+
+  private http = inject(HttpClient);
+
+  attachments: any[] = [];
+  loading = false;
+  errorMessage = '';
+  uploading = false;
+  selectedFile: File | null = null;
+  successMessage = '';
+
+  constructor(
+    private api: Api,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    this.loadAttachments();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['ticketId'] && !changes['ticketId'].firstChange) {
+      this.loadAttachments();
+    }
+  }
+
+  // Load ticket attachments
+  loadAttachments(): void {
+    if (!this.ticketId) return;
+
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.api.get<any>(
+      `ticket-attachments/${this.ticketId}`
+    ).subscribe({
+      next: (response) => {
+        this.attachments = response.attachments || [];
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        this.errorMessage =
+          error.error?.message || 'Unable to load attachments.';
+        this.loading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // Select file
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+
+    this.selectedFile = input.files?.[0] || null;
+    this.successMessage = '';
+    this.errorMessage = '';
+  }
+
+  // Upload file
+  uploadFile(): void {
+    if (!this.selectedFile || this.uploading) return;
+
+    const formData = new FormData();
+    formData.append('File', this.selectedFile);
+
+    this.uploading = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.api.post<any>(
+      `ticket-attachments/${this.ticketId}/upload`,
+      formData
+    ).subscribe({
+      next: (response) => {
+        this.successMessage =
+          response.message || 'File uploaded successfully.';
+
+        this.selectedFile = null;
+        this.uploading = false;
+
+        this.loadAttachments();
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        this.errorMessage =
+          error.error?.message || 'File upload failed.';
+
+        this.uploading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // Download attachment
+  downloadAttachment(attachmentId: number): void {
+
+    const token = localStorage.getItem('helpdesk_token');
+
+    if (!token) {
+      this.errorMessage = 'Please login again to download this file.';
+      return;
+    }
+
+    const headers = new HttpHeaders({
+      Authorization: `Bearer ${token}`
+    });
+
+    this.http.get(
+      `https://localhost:7018/api/ticket-attachments/download/${attachmentId}`,
+      {
+        headers: headers,
+        responseType: 'blob'
+      }
+    ).subscribe({
+      next: (blob: Blob) => {
+
+        const url = window.URL.createObjectURL(blob);
+
+        const link = document.createElement('a');
+        link.href = url;
+
+        const attachment = this.attachments.find(
+          item => item.id === attachmentId
+        );
+
+        link.download = attachment?.fileName || 'attachment';
+
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+
+        window.URL.revokeObjectURL(url);
+      },
+      error: () => {
+        this.errorMessage = 'Unable to download attachment.';
+        this.cdr.detectChanges();
+      }
+    });
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-comments\ticket-comments.css ==========
+.comments-section {
+  background: #ffffff;
+  border: 1px solid #e5eaf2;
+  border-radius: 14px;
+  padding: 24px;
+  margin-top: 24px;
+  box-shadow: 0 3px 12px rgba(16, 38, 75, 0.04);
+  color: #243247;
+}
+
+.comments-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+  .comments-header h2 {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #10264b;
+  }
+
+  .comments-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #778397;
+  }
+
+.refresh-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 15px;
+  border: 1px solid #d7e2f1;
+  border-radius: 8px;
+  background: #f7faff;
+  color: #155eef;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+  .refresh-btn:hover:not(:disabled) {
+    background: #eaf1ff;
+    border-color: #155eef;
+  }
+
+  .refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .refresh-btn span {
+    font-size: 18px;
+    line-height: 1;
+  }
+
+.comments-summary {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 15px 18px;
+  margin-bottom: 22px;
+  background: #f5f8ff;
+  border: 1px solid #e4ebfa;
+  border-radius: 10px;
+  width: fit-content;
+  min-width: 180px;
+}
+
+.summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #e4edff;
+  font-size: 20px;
+}
+
+.comments-summary h3 {
+  margin: 0;
+  font-size: 21px;
+  color: #10264b;
+}
+
+.comments-summary p {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #778397;
+}
+
+.loading-state,
+.empty-state,
+.error-state {
+  text-align: center;
+  padding: 38px 20px;
+}
+
+.loader {
+  width: 30px;
+  height: 30px;
+  margin: 0 auto 12px;
+  border: 3px solid #e3eaf5;
+  border-top-color: #155eef;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.loading-state p {
+  color: #778397;
+  font-size: 13px;
+}
+
+.empty-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 14px;
+  background: #f0f4fb;
+  border-radius: 50%;
+  font-size: 27px;
+}
+
+.empty-state h3 {
+  margin: 0 0 8px;
+  color: #243247;
+  font-size: 16px;
+}
+
+.empty-state p {
+  max-width: 380px;
+  margin: 0 auto;
+  color: #8792a3;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.error-state p {
+  color: #c0392b;
+  font-size: 13px;
+}
+
+.error-state button {
+  margin-top: 8px;
+  padding: 9px 16px;
+  border: 0;
+  border-radius: 7px;
+  background: #155eef;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.comment-card {
+  display: flex;
+  gap: 14px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+  .comment-card:last-child {
+    border-bottom: none;
+  }
+
+.comment-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #e8efff;
+  color: #155eef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.comment-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.comment-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+  .comment-meta strong {
+    color: #243247;
+    font-size: 13px;
+  }
+
+  .comment-meta span {
+    color: #929cad;
+    font-size: 11px;
+  }
+
+.comment-content > p {
+  margin: 0;
+  color: #536176;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+  .comments-section {
+    padding: 17px;
+  }
+
+  .comments-header {
+    align-items: flex-start;
+  }
+
+    .comments-header h2 {
+      font-size: 18px;
+    }
+
+  .refresh-btn {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+
+  .comment-meta {
+    flex-direction: column;
+  }
+}
+
+/* Add Comment Form */
+
+.add-comment-box {
+  padding: 20px;
+  margin-bottom: 22px;
+  background: #f8faff;
+  border: 1px solid #e4ebfa;
+  border-radius: 10px;
+}
+
+  .add-comment-box h3 {
+    margin: 0 0 14px;
+    color: #10264b;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .add-comment-box textarea {
+    display: block;
+    width: 100%;
+    min-height: 100px;
+    padding: 13px 15px;
+    box-sizing: border-box;
+    resize: vertical;
+    border: 1px solid #d7e2f1;
+    border-radius: 8px;
+    outline: none;
+    background: #ffffff;
+    color: #243247;
+    font-family: inherit;
+    font-size: 13px;
+    line-height: 1.6;
+    transition: border-color 0.2s ease;
+  }
+
+    .add-comment-box textarea:focus {
+      border-color: #155eef;
+    }
+
+    .add-comment-box textarea:disabled {
+      background: #f0f3f8;
+      cursor: not-allowed;
+    }
+
+.comment-form-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+  .comment-form-footer span {
+    color: #8792a3;
+    font-size: 12px;
+  }
+
+.submit-comment-btn {
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #155eef;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+  .submit-comment-btn:hover:not(:disabled) {
+    background: #104ac7;
+  }
+
+  .submit-comment-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+.success-message,
+.error-message {
+  padding: 12px 15px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.success-message {
+  background: #ecfdf3;
+  border: 1px solid #b7ebc6;
+  color: #168044;
+}
+
+.error-message {
+  background: #fff1f0;
+  border: 1px solid #ffd0cc;
+  color: #c0392b;
+}
+
+@media (max-width: 600px) {
+  .comment-form-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .submit-comment-btn {
+    width: 100%;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-comments\ticket-comments.html ==========
+
+<section class="comments-section">
+
+  <div class="comments-header">
+    <div>
+      <h2>Ticket Comments</h2>
+      <p>Discussion and updates related to this ticket.</p>
+    </div>
+
+    <button class="refresh-btn"
+            type="button"
+            (click)="loadComments()"
+            [disabled]="loading">
+      <span>â†»</span> Refresh
+    </button>
+  </div>
+
+  <div class="comments-summary">
+    <div class="summary-icon">ðŸ’¬</div>
+    <div>
+      <h3>{{ totalComments }}</h3>
+      <p>Total Comments</p>
+    </div>
+  </div>
+
+  <!-- Add Comment Form -->
+  <div class="add-comment-box">
+    <h3>Add a Comment</h3>
+
+    <textarea [(ngModel)]="newComment"
+              placeholder="Write your comment here..."
+              rows="4"
+              maxlength="2000"
+              [disabled]="submitting">
+    </textarea>
+
+    <div class="comment-form-footer">
+      <span>{{ newComment.length }} / 2000 characters</span>
+
+      <button type="button"
+              class="submit-comment-btn"
+              (click)="addComment()"
+              [disabled]="submitting || !newComment.trim()">
+
+        {{ submitting ? 'Submitting...' : 'Add Comment' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Success Message -->
+  <div class="success-message" *ngIf="successMessage">
+    âœ“ {{ successMessage }}
+  </div>
+
+  <!-- Error Message -->
+  <div class="error-message" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" *ngIf="loading">
+    <div class="loader"></div>
+    <p>Loading comments...</p>
+  </div>
+
+  <!-- Empty State -->
+  <div class="empty-state"
+       *ngIf="!loading && !errorMessage && comments.length === 0">
+
+    <div class="empty-icon">ðŸ’¬</div>
+    <h3>No Comments Yet</h3>
+    <p>There are no comments on this ticket yet.</p>
+  </div>
+
+  <!-- Comments List -->
+  <div class="comments-list"
+       *ngIf="!loading && !errorMessage && comments.length > 0">
+
+    <article class="comment-card"
+             *ngFor="let comment of comments">
+
+      <div class="comment-avatar">
+        {{ comment.userId || 'U' }}
+      </div>
+
+      <div class="comment-content">
+
+        <div class="comment-meta">
+          <strong>
+            User #{{ comment.userId || 'Unknown' }}
+          </strong>
+
+          <span>
+            {{ comment.createdAt | date:'medium' }}
+          </span>
+        </div>
+
+        <p>{{ getCommentText(comment) }}</p>
+
+      </div>
+    </article>
+
+  </div>
+
+</section>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-comments\ticket-comments.ts ==========
+
+import { CommonModule } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  Input,
+  OnInit
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Api } from '../../../core/services/api';
+
+interface TicketComment {
+  id?: number;
+  ticketId?: number;
+  userId?: number;
+  commentText?: string;
+  comment?: string;
+  content?: string;
+  createdAt?: string;
+}
+
+interface TicketCommentsResponse {
+  ticketId: number;
+  totalComments: number;
+  comments: TicketComment[];
+}
+
+interface AddCommentResponse {
+  message: string;
+  comment: TicketComment;
+}
+
+@Component({
+  selector: 'app-ticket-comments',
+  standalone: true,
+  imports: [CommonModule, FormsModule],
+  templateUrl: './ticket-comments.html',
+  styleUrl: './ticket-comments.css'
+})
+export class TicketComments implements OnInit {
+  @Input() ticketId = 0;
+
+  comments: TicketComment[] = [];
+  totalComments = 0;
+
+  loading = false;
+  submitting = false;
+
+  errorMessage = '';
+  successMessage = '';
+  newComment = '';
+
+  constructor(
+    private api: Api,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    if (this.ticketId > 0) {
+      this.loadComments();
+    }
+  }
+
+  loadComments(): void {
+    if (this.ticketId <= 0) {
+      return;
+    }
+
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.api.get<TicketCommentsResponse>(
+      `tickets/${this.ticketId}/comments`
+    ).subscribe({
+      next: (response) => {
+        this.comments = response.comments ?? [];
+        this.totalComments = response.totalComments ?? 0;
+        this.loading = false;
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Comments API error:', error);
+
+        this.errorMessage =
+          'Unable to load comments. Please try again.';
+
+        this.loading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  addComment(): void {
+    const commentText = this.newComment.trim();
+
+    if (!commentText) {
+      this.errorMessage = 'Please enter a comment.';
+      return;
+    }
+
+    if (commentText.length > 2000) {
+      this.errorMessage =
+        'Comment cannot exceed 2000 characters.';
+      return;
+    }
+
+    if (this.ticketId <= 0) {
+      this.errorMessage = 'Invalid ticket ID.';
+      return;
+    }
+
+    this.submitting = true;
+    this.errorMessage = '';
+    this.successMessage = '';
+
+    this.api.post<AddCommentResponse>(
+      `tickets/${this.ticketId}/comments`,
+      { commentText }
+    ).subscribe({
+      next: (response) => {
+        this.successMessage =
+          response.message || 'Comment added successfully.';
+
+        this.newComment = '';
+        this.submitting = false;
+
+        this.loadComments();
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error('Add comment API error:', error);
+
+        this.errorMessage =
+          error?.error?.message ||
+          'Unable to add comment. Please try again.';
+
+        this.submitting = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  getCommentText(comment: TicketComment): string {
+    return comment.commentText ??
+      comment.comment ??
+      comment.content ??
+      '';
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-details\ticket-details.css ==========
+.ticket-details-page{
+    padding: 30px;
+    min-height:100vh;
+    background: #f4f7fb;
+    color: #1e293b;
+}
+.page-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:16px;
+    margin-bottom: 28px;
+}
+.page-header h1{
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 700;
+}
+.page-header p{
+    margin: 0;
+    font-size: 14px;
+    color: #64748b;
+}
+.back-button,
+.history-button{
+    border: none;
+    border-radius:7px;
+    padding:11px 18px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+.back-button{
+    background: #e8eef8;
+    color: #244477;
+}
+.back-button:hover{
+    background: #d8e4f5;
+}
+.ticket-card {
+  background: #ffffff;
+  border: 1px solid #e5eaf1;
+  border-radius: 12px;
+  padding: 26px;
+  box-shadow: 0 3px 12px rgba(15,35,65, 0.04);
+}
+    .ticket-card-header{
+        display:flex;
+        justify-content: space-between;
+        align-items:center;
+        gap:16px;
+        padding-bottom:24px;
+        border-bottom:1px solid #edf0f5;
+    }
+.ticket-id {
+  display: inline-block;
+  color: #64748b;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+.ticket-card-header h2 {
+  margin: 0;
+  font-size: 23px;
+  color: #172b4d;
+}
+
+.history-button {
+  background: #155eef;
+  color: #ffffff;
+}
+
+  .history-button:hover {
+    background: #104bc4;
+  }
+
+.ticket-information {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+  padding: 26px 0;
+}
+
+.info-item {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+  .info-item label {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .info-item span {
+    color: #1e293b;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+.description-section {
+  border-top: 1px solid #edf0f5;
+  padding-top: 24px;
+}
+
+  .description-section h3 {
+    margin: 0 0 12px;
+    font-size: 17px;
+    color: #172b4d;
+  }
+
+  .description-section p {
+    margin: 0;
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+  }
+
+.state-message {
+  padding: 30px;
+  background: #ffffff;
+  border-radius: 10px;
+  color: #64748b;
+}
+
+.error-message {
+  padding: 20px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  color: #be123c;
+}
+
+  .error-message button {
+    margin-left: 12px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #be123c;
+    color: white;
+    cursor: pointer;
+  }
+
+@media (max-width: 768px) {
+  .ticket-details-page {
+    padding: 18px;
+  }
+
+  .page-header,
+  .ticket-card-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ticket-information {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .ticket-information {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-card {
+    padding: 18px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-details\ticket-details.html ==========
+
+<div class="ticket-details-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+
+    <div>
+      <h1>Ticket Details</h1>
+      <p>View complete information about this support ticket.</p>
+    </div>
+
+    <button class="back-button" routerLink="/admin">
+      â† Back to Dashboard
+    </button>
+
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="state-message">
+    Loading ticket details...
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && errorMessage" class="error-message">
+
+    {{ errorMessage }}
+
+    <button (click)="loadTicketDetails()">
+      Retry
+    </button>
+
+  </div>
+
+  <!-- Ticket Details -->
+  <ng-container *ngIf="!loading && ticket">
+
+    <div class="ticket-card">
+
+      <!-- Ticket Header -->
+      <div class="ticket-card-header">
+
+        <div>
+          <span class="ticket-id">
+            Ticket #{{ ticket.id }}
+          </span>
+
+          <h2>{{ ticket.title }}</h2>
+        </div>
+
+        <button class="history-button"
+                (click)="viewHistory()">
+          View History
+        </button>
+
+      </div>
+
+      <!-- Ticket Information -->
+      <div class="ticket-information">
+
+        <div class="info-item">
+          <label>Status</label>
+          <span>{{ ticket.status || 'N/A' }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Priority</label>
+          <span>Priority {{ ticket.priorityId }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Category</label>
+          <span>Category {{ ticket.categoryId }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Created By</label>
+          <span>User #{{ ticket.createdBy }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Assigned To</label>
+          <span>
+            {{
+              ticket.assignedTo !== null
+                ? 'User #' + ticket.assignedTo
+                : 'Unassigned'
+            }}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <label>Created At</label>
+          <span>
+            {{
+              ticket.createdAt
+                ? (ticket.createdAt | date:'medium')
+                : 'N/A'
+            }}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <label>Last Updated</label>
+          <span>
+            {{
+              ticket.updatedAt
+                ? (ticket.updatedAt | date:'medium')
+                : 'N/A'
+            }}
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Ticket Description -->
+      <div class="description-section">
+
+        <h3>Reason</h3>
+
+        <p>
+          {{ ticket.description || 'No reason provided.' }}
+        </p>
+
+      </div>
+
+      <!-- Resolution Notes -->
+      <div class="description-section"
+           *ngIf="ticket.resolutionNotes">
+
+        <h3>Resolution Notes</h3>
+
+        <p>{{ ticket.resolutionNotes }}</p>
+
+      </div>
+
+    </div>
+
+    <!-- Ticket Comments Component -->
+    <app-ticket-comments [ticketId]="ticketId">
+    </app-ticket-comments>
+    <app-ticket-attachments [ticketId]="ticketId">
+    </app-ticket-attachments>
+
+  </ng-container>
+
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-details\ticket-details.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TicketDetails } from './ticket-details';
+
+describe('TicketDetails', () => {
+  let component: TicketDetails;
+  let fixture: ComponentFixture<TicketDetails>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TicketDetails],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TicketDetails);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-details\ticket-details.ts ==========
+
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import {
+  ActivatedRoute,
+  Router,
+  RouterLink
+} from '@angular/router';
+
+import { Api } from '../../../core/services/api';
+import { TicketComments } from '../ticket-comments/ticket-comments';
+import { TicketAttachments } from '../ticket-attachments/ticket-attachments';
+
+interface TicketDetailsData {
+  id: number;
+  title: string;
+  description: string;
+  createdBy: number;
+  assignedTo: number | null;
+  categoryId: number;
+  priorityId: number;
+  status: string;
+  resolutionNotes: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  assignedAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
+}
+
+@Component({
+  selector: 'app-ticket-details',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    TicketComments,
+
+    TicketAttachments
+  ],
+  templateUrl: './ticket-details.html',
+  styleUrl: './ticket-details.css'
+})
+export class TicketDetails implements OnInit {
+
+  ticketId = 0;
+
+  ticket: TicketDetailsData | null = null;
+
+  loading = true;
+  errorMessage = '';
+
+  constructor(
+    private api: Api,
+    private route: ActivatedRoute,
+    private router: Router,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    this.ticketId = Number(
+      this.route.snapshot.paramMap.get('id')
+    );
+
+    if (!Number.isInteger(this.ticketId) || this.ticketId <= 0) {
+      this.errorMessage = 'Invalid ticket ID.';
+      this.loading = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.loadTicketDetails();
+  }
+
+  loadTicketDetails(): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.api.get<TicketDetailsData>(
+      `tickets/${this.ticketId}`
+    ).subscribe({
+      next: (response: TicketDetailsData) => {
+
+        console.log('TICKET DETAILS RESPONSE:', response);
+
+        this.ticket = response;
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Ticket details API error:', error);
+
+        this.errorMessage = 'Unable to load ticket details.';
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  viewHistory(): void {
+    this.router.navigate([
+      '/tickets',
+      this.ticketId,
+      'history'
+    ]);
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-history\ticket-history.css ==========
+
+:host {
+  display: block;
+  font-family: "Segoe UI", Arial, sans-serif;
+  color: #172b4d;
+}
+
+.history-page {
+  padding: 25px;
+  background: #f4f7fb;
+  min-height: 100%;
+}
+
+.history-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+  .history-header h2 {
+    margin: 0 0 7px;
+    font-size: 22px;
+  }
+
+  .history-header p {
+    margin: 0;
+    color: #8492a6;
+    font-size: 13px;
+  }
+
+.refresh-button {
+  border: 0;
+  border-radius: 7px;
+  background: #1764d8;
+  color: white;
+  padding: 10px 17px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+  .refresh-button:hover {
+    background: #1052b5;
+  }
+
+.history-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 22px;
+}
+
+.summary-card,
+.history-card {
+  background: #fff;
+  border: 1px solid #e9eef5;
+  border-radius: 11px;
+  padding: 22px;
+  box-shadow: 0 3px 12px rgba(26, 52, 89, 0.035);
+}
+
+  .summary-card span {
+    color: #8492a6;
+    font-size: 12px;
+  }
+
+  .summary-card h3 {
+    margin: 9px 0 0;
+    font-size: 25px;
+  }
+
+.card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+  .card-title h3 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .card-title span {
+    color: #8492a6;
+    font-size: 11px;
+  }
+
+.timeline {
+  position: relative;
+  padding-left: 12px;
+}
+
+.timeline-item {
+  position: relative;
+  display: flex;
+  gap: 17px;
+  padding-bottom: 28px;
+}
+
+  .timeline-item:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    top: 15px;
+    bottom: 0;
+    left: 6px;
+    width: 2px;
+    background: #dce7f5;
+  }
+
+.timeline-marker {
+  position: relative;
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  margin-top: 3px;
+  border-radius: 50%;
+  background: #2675e8;
+  border: 3px solid #dceaff;
+}
+
+.timeline-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.timeline-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+  .timeline-top strong {
+    color: #243b5c;
+    font-size: 13px;
+  }
+
+  .timeline-top span {
+    color: #8492a6;
+    font-size: 11px;
+  }
+
+.timeline-content p {
+  margin: 10px 0;
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.timeline-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 15px;
+  color: #8492a6;
+  font-size: 10px;
+}
+
+.message,
+.empty-history {
+  color: #8492a6;
+  text-align: center;
+  padding: 35px;
+  font-size: 13px;
+}
+
+.error-message {
+  color: #dc2626;
+}
+
+  .error-message .refresh-button {
+    margin-left: 12px;
+  }
+
+@media (max-width: 600px) {
+  .history-page {
+    padding: 15px;
+  }
+
+  .history-header {
+    align-items: flex-start;
+  }
+
+  .history-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .timeline-top {
+    flex-direction: column;
+    gap: 7px;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-history\ticket-history.html ==========
+
+<div class="history-page">
+
+  <!-- Page Header -->
+  <div class="history-header">
+
+    <div>
+      <h2>Ticket History</h2>
+      <p>Track all status changes and activities for this ticket.</p>
+    </div>
+
+    <button class="refresh-button"
+            (click)="loadTicketHistory()">
+
+      Refresh
+
+    </button>
+
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="history-card message">
+    Loading ticket history...
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && errorMessage"
+       class="history-card error-message">
+
+    {{ errorMessage }}
+
+    <button class="refresh-button"
+            (click)="loadTicketHistory()">
+
+      Retry
+
+    </button>
+
+  </div>
+
+  <!-- History Content -->
+  <ng-container *ngIf="!loading && !errorMessage && historyData">
+
+    <!-- Summary Cards -->
+    <div class="history-summary">
+
+      <div class="summary-card">
+
+        <span>Ticket ID</span>
+
+        <h3>#{{ historyData.ticketId }}</h3>
+
+      </div>
+
+      <div class="summary-card">
+
+        <span>Total Changes</span>
+
+        <h3>{{ historyData.totalChanges }}</h3>
+
+      </div>
+
+    </div>
+
+    <!-- Timeline Card -->
+    <div class="history-card">
+
+      <div class="card-title">
+
+        <h3>Status Timeline</h3>
+
+        <span>
+          {{ historyData.totalChanges }} activities
+        </span>
+
+      </div>
+
+      <!-- Empty History -->
+      <div *ngIf="historyData.history.length === 0"
+           class="empty-history">
+
+        <h3>No Activity Yet</h3>
+
+        <p>
+          No status changes or activities have been recorded
+          for Ticket #{{ historyData.ticketId }}.
+        </p>
+
+      </div>
+
+      <!-- History Timeline -->
+      <div class="timeline"
+           *ngIf="historyData.history.length > 0">
+
+        <div class="timeline-item"
+             *ngFor="let item of historyData.history">
+
+          <div class="timeline-marker"></div>
+
+          <div class="timeline-content">
+
+            <div class="timeline-top">
+
+              <strong>
+                {{ item.oldStatus || 'Created' }}
+                â†’
+                {{ item.newStatus }}
+              </strong>
+
+              <span>
+                {{ item.changedAt | date:'dd MMM yyyy, hh:mm a' }}
+              </span>
+
+            </div>
+
+            <p>
+              {{ item.changeNote || 'No additional details.' }}
+            </p>
+
+            <div class="timeline-meta">
+
+              <span>
+                Changed by: User #{{ item.changedBy }}
+              </span>
+
+              <span>
+                Ticket #{{ item.ticketId }}
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-history\ticket-history.spec.ts ==========
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TicketHistory } from './ticket-history';
+
+describe('TicketHistory', () => {
+  let component: TicketHistory;
+  let fixture: ComponentFixture<TicketHistory>;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TicketHistory],
+    }).compileComponents();
+
+    fixture = TestBed.createComponent(TicketHistory);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+  });
+
+  it('should create', () => {
+    expect(component).toBeTruthy();
+  });
+});
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-history\ticket-history.ts ==========
+
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import { ActivatedRoute } from '@angular/router';
+
+import { Api } from '../../../core/services/api';
+
+interface TicketHistoryItem {
+  id: number;
+  ticketId: number;
+  changedBy: number;
+  oldStatus: string;
+  newStatus: string;
+  changeNote: string;
+  changedAt: string;
+}
+
+interface TicketHistoryResponse {
+  ticketId: number;
+  totalChanges: number;
+  history: TicketHistoryItem[];
+}
+
+@Component({
+  selector: 'app-ticket-history',
+  standalone: true,
+  imports: [CommonModule],
+  templateUrl: './ticket-history.html',
+  styleUrl: './ticket-history.css'
+})
+export class TicketHistory implements OnInit {
+
+  ticketId = 0;
+
+  historyData: TicketHistoryResponse | null = null;
+
+  loading = true;
+  errorMessage = '';
+
+  constructor(
+    private api: Api,
+    private route: ActivatedRoute,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+
+    const routeId = Number(
+      this.route.snapshot.paramMap.get('id')
+    );
+
+    if (!Number.isInteger(routeId) || routeId <= 0) {
+      this.errorMessage = 'Invalid ticket ID.';
+      this.loading = false;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.ticketId = routeId;
+
+    this.loadTicketHistory();
+  }
+
+  loadTicketHistory(): void {
+
+    this.loading = true;
+    this.errorMessage = '';
+    this.historyData = null;
+
+    this.api.get<TicketHistoryResponse>(
+      `tickets/${this.ticketId}/history`
+    ).subscribe({
+
+      next: (response: TicketHistoryResponse) => {
+
+        console.log('TICKET HISTORY RESPONSE:', response);
+
+        this.historyData = response;
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Ticket history API error:', error);
+
+        this.errorMessage = 'Unable to load ticket history.';
+
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-list\ticket-list.css ==========
+
+/* PAGE LAYOUT */
+
+.ticket-page {
+  min-height: 100vh;
+  padding: 32px;
+  background: #f4f7fb;
+  color: #1e293b;
+  font-family: Arial, sans-serif;
+}
+
+/* PAGE HEADER */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px;
+}
+
+  .page-header h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 700;
+    color: #10264b;
+  }
+
+  .page-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+  }
+
+.back-button {
+  padding: 11px 18px;
+  background: #ffffff;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  color: #155eef;
+  text-decoration: none;
+  font-weight: 600;
+  transition: 0.2s;
+}
+
+  .back-button:hover {
+    background: #eff6ff;
+  }
+
+/* SUMMARY CARDS */
+
+.ticket-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.summary-card {
+  background: #ffffff;
+  padding: 23px;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  box-shadow: 0 3px 12px rgba(15, 35, 70, 0.04);
+}
+
+  .summary-card span {
+    color: #64748b;
+    font-size: 14px;
+  }
+
+  .summary-card h2 {
+    margin: 12px 0 0;
+    font-size: 30px;
+    color: #10264b;
+  }
+
+/* MAIN TICKET CARD */
+
+.ticket-card {
+  background: #ffffff;
+  border: 1px solid #e8edf5;
+  border-radius: 12px;
+  padding: 25px;
+  box-shadow: 0 3px 12px rgba(15, 35, 70, 0.04);
+}
+
+.card-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+  .card-heading h2 {
+    margin: 0 0 7px;
+    color: #10264b;
+    font-size: 20px;
+  }
+
+  .card-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+  }
+
+/* BUTTONS */
+
+.refresh-button {
+  background: #155eef;
+  color: #ffffff;
+  border: none;
+  padding: 11px 18px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+  .refresh-button:hover {
+    background: #124bc0;
+  }
+
+/* SEARCH AND FILTER */
+
+.filter-section {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+  .filter-section input,
+  .filter-section select {
+    height: 43px;
+    padding: 0 13px;
+    border: 1px solid #dbe3ef;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    outline: none;
+  }
+
+  .filter-section input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .filter-section select {
+    min-width: 180px;
+  }
+
+    .filter-section input:focus,
+    .filter-section select:focus {
+      border-color: #155eef;
+      box-shadow: 0 0 0 3px rgba(21, 94, 239, 0.1);
+    }
+
+/* TABLE */
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+thead {
+  background: #f5f8fc;
+}
+
+th {
+  padding: 15px 13px;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  white-space: nowrap;
+  border-bottom: 1px solid #e5eaf2;
+}
+
+td {
+  padding: 16px 13px;
+  font-size: 13px;
+  color: #475569;
+  border-bottom: 1px solid #edf1f6;
+  vertical-align: middle;
+}
+
+tbody tr:hover {
+  background: #f8faff;
+}
+
+td strong {
+  color: #10264b;
+}
+
+td small {
+  display: block;
+  max-width: 240px;
+  margin-top: 5px;
+  color: #94a3b8;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+/* STATUS BADGES */
+
+.status-badge {
+  display: inline-block;
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+  .status-badge.open {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  .status-badge.assigned {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  .status-badge.in-progress {
+    background: #fef3c7;
+    color: #b45309;
+  }
+
+  .status-badge.resolved {
+    background: #dcfce7;
+    color: #15803d;
+  }
+
+  .status-badge.closed {
+    background: #e2e8f0;
+    color: #475569;
+  }
+
+/* VIEW BUTTON */
+
+.view-button {
+  display: inline-block;
+  padding: 7px 13px;
+  background: #eff6ff;
+  color: #155eef;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 12px;
+  font-weight: 700;
+  transition: 0.2s;
+}
+
+  .view-button:hover {
+    background: #155eef;
+    color: #ffffff;
+  }
+
+/* LOADING AND ERROR */
+
+.message {
+  padding: 35px;
+  text-align: center;
+  color: #64748b;
+  font-size: 14px;
+}
+
+  .message.error {
+    color: #dc2626;
+  }
+
+  .message button {
+    margin-left: 10px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    background: #155eef;
+    color: #ffffff;
+    cursor: pointer;
+  }
+
+/* EMPTY TABLE */
+
+.empty-message {
+  padding: 35px;
+  text-align: center;
+  color: #94a3b8;
+}
+
+/* TABLE FOOTER */
+
+.table-footer {
+  margin-top: 18px;
+  padding-top: 15px;
+  border-top: 1px solid #edf1f6;
+  color: #64748b;
+  font-size: 12px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 1000px) {
+  .ticket-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .ticket-page {
+    padding: 18px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .ticket-summary {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .ticket-card {
+    padding: 16px;
+  }
+
+  .filter-section {
+    flex-direction: column;
+  }
+
+    .filter-section select {
+      width: 100%;
+    }
+
+  .card-heading {
+    align-items: flex-start;
+  }
+}
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-list\ticket-list.html ==========
+
+<div class="ticket-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>All Tickets</h1>
+      <p>Manage and monitor all organization support requests.</p>
+    </div>
+
+    <a routerLink="/admin" class="back-button">
+      â† Dashboard
+    </a>
+  </header>
+
+  <!-- Summary -->
+  <div class="ticket-summary">
+    <div class="summary-card">
+      <span>Total Tickets</span>
+      <h2>{{ tickets.length }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Open Tickets</span>
+      <h2>{{ countByStatus('Open') }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>In Progress</span>
+      <h2>{{ countByStatus('In Progress') }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Resolved</span>
+      <h2>{{ countByStatus('Resolved') }}</h2>
+    </div>
+  </div>
+
+  <!-- Tickets Table Card -->
+  <section class="ticket-card">
+
+    <div class="card-heading">
+      <div>
+        <h2>Support Tickets</h2>
+        <p>View, search and filter support requests.</p>
+      </div>
+
+      <button class="refresh-button" (click)="loadTickets()">
+        â†» Refresh
+      </button>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="filter-section">
+
+      <input type="text"
+             placeholder="Search by ticket ID, title or description..."
+             [(ngModel)]="searchText">
+
+      <select [(ngModel)]="selectedStatus">
+        <option value="All">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="Assigned">Assigned</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Closed">Closed</option>
+      </select>
+
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="message">
+      Loading tickets...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="errorMessage" class="message error">
+      {{ errorMessage }}
+
+      <button (click)="loadTickets()">Retry</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper"
+         *ngIf="!loading && !errorMessage">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Subject</th>
+            <th>Created By</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+            <th>Created Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let ticket of filteredTickets">
+
+            <td>
+              <strong>#{{ ticket.id }}</strong>
+            </td>
+
+            <td>
+              <strong>{{ ticket.title }}</strong>
+              <small>{{ ticket.description }}</small>
+            </td>
+
+            <td>User #{{ ticket.createdBy }}</td>
+
+            <td>Priority {{ ticket.priorityId }}</td>
+
+            <td>
+              <span class="status-badge"
+                    [ngClass]="ticket.status.toLowerCase().replace(' ', '-')">
+                {{ ticket.status }}
+              </span>
+            </td>
+
+            <td>
+              <span *ngIf="ticket.assignedTo !== null">
+                User #{{ ticket.assignedTo }}
+              </span>
+
+              <span *ngIf="ticket.assignedTo === null">
+                Unassigned
+              </span>
+            </td>
+
+            <td>
+              {{ ticket.createdAt | date:'dd MMM yyyy' }}
+            </td>
+
+            <td>
+              <a [routerLink]="['/tickets', ticket.id]" class="view-button">
+                View
+              </a>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredTickets.length === 0">
+            <td colspan="8" class="empty-message">
+              No tickets found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer" *ngIf="!loading && !errorMessage">
+      Showing {{ filteredTickets.length }} of {{ tickets.length }} tickets
+    </div>
+
+  </section>
+
+</div>
+
+========== C:\Users\ADMIN\source\repos\Astekbit_Projects_net_developer\HelpDeskPro.UI\src\app\features\tickets\ticket-list\ticket-list.ts ==========
+
+import {
+  Component,
+  OnInit,
+  ChangeDetectorRef
+} from '@angular/core';
+
+import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
+
+import { Api } from '../../../core/services/api';
+
+interface Ticket {
+  id: number;
+  title: string;
+  description: string;
+  createdBy: number;
+  assignedTo: number | null;
+  categoryId: number;
+  priorityId: number;
+  status: string;
+  resolutionNotes: string | null;
+  createdAt: string;
+  updatedAt?: string;
+  assignedAt?: string | null;
+  resolvedAt?: string | null;
+  closedAt?: string | null;
+}
+
+@Component({
+  selector: 'app-ticket-list',
+  standalone: true,
+  imports: [
+    CommonModule,
+    RouterLink,
+    FormsModule
+  ],
+  templateUrl: './ticket-list.html',
+  styleUrl: './ticket-list.css'
+})
+export class TicketList implements OnInit {
+
+  tickets: Ticket[] = [];
+
+  loading = true;
+  errorMessage = '';
+
+  searchText = '';
+  selectedStatus = 'All';
+
+  constructor(
+    private api: Api,
+    private cdr: ChangeDetectorRef
+  ) { }
+
+  ngOnInit(): void {
+    this.loadTickets();
+  }
+
+  loadTickets(): void {
+    this.loading = true;
+    this.errorMessage = '';
+
+    this.api.get<Ticket[]>('tickets').subscribe({
+
+      next: (response: Ticket[]) => {
+        console.log('ALL TICKETS RESPONSE:', response);
+
+        this.tickets = [...response].sort(
+          (a, b) =>
+            new Date(b.createdAt).getTime() -
+            new Date(a.createdAt).getTime()
+        );
+
+        this.loading = false;
+
+        console.log('TICKETS LOADED:', this.tickets.length);
+
+        this.cdr.detectChanges();
+      },
+
+      error: (error: unknown) => {
+        console.error('All tickets API error:', error);
+
+        this.errorMessage = 'Unable to load tickets.';
+        this.loading = false;
+
+        this.cdr.detectChanges();
+      }
+
+    });
+  }
+
+  get filteredTickets(): Ticket[] {
+
+    return this.tickets.filter((ticket: Ticket) => {
+
+      const search = this.searchText.toLowerCase().trim();
+
+      const matchesSearch =
+        ticket.title.toLowerCase().includes(search) ||
+        ticket.description.toLowerCase().includes(search) ||
+        ticket.id.toString().includes(search);
+
+      const matchesStatus =
+        this.selectedStatus === 'All' ||
+        ticket.status === this.selectedStatus;
+
+      return matchesSearch && matchesStatus;
+
+    });
+  }
+
+  countByStatus(status: string): number {
+
+    return this.tickets.filter(
+      (ticket: Ticket) => ticket.status === status
+    ).length;
+
+  }
+
+}

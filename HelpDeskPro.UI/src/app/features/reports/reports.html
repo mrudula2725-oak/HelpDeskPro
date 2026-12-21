@@ -1,0 +1,304 @@
+﻿<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">HD</div>
+      <div>
+        <h2>HelpDesk Pro</h2>
+        <span>Admin Portal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">MAIN MENU</div>
+
+    <nav class="sidebar-nav">
+      <a class="nav-item" href="/admin">
+        <span>◈</span> Dashboard
+      </a>
+
+      <a class="nav-item">
+        <span>♙</span> User Management
+      </a>
+
+      <a class="nav-item">
+        <span>▤</span> All Tickets
+      </a>
+
+      <a class="nav-item">
+        <span>▧</span> Categories
+      </a>
+
+      <a class="nav-item active" href="/admin/reports">
+        <span>▥</span> Reports &amp; Analytics
+      </a>
+
+      <a class="nav-item">
+        <span>♧</span> Notifications
+      </a>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <a class="nav-item">
+        <span>⚙</span> Settings
+      </a>
+
+      <a class="nav-item logout" href="/">
+        <span>↪</span> Logout
+      </a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div>
+        <h1>Reports &amp; Analytics</h1>
+        <p>Analyze support performance and ticket trends.</p>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="icon-button" title="Notifications">♧</button>
+
+        <div class="profile">
+          <div class="profile-avatar">A</div>
+          <div>
+            <strong>Administrator</strong>
+            <span>System Admin</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Reports Content -->
+    <section class="dashboard-content">
+
+      <!-- Heading -->
+      <div class="section-heading">
+        <div>
+          <h2>Analytics Overview</h2>
+          <p>Real-time insights from your HelpDesk Pro system.</p>
+        </div>
+
+        <span class="date-label">Reports Dashboard</span>
+      </div>
+
+      <!-- Summary Loading -->
+      <div *ngIf="summaryLoading" class="content-card chart-message">
+        Loading report summary...
+      </div>
+
+      <!-- Summary Error -->
+      <div *ngIf="summaryError" class="content-card chart-message error">
+        {{ summaryError }}
+
+        <button class="view-all" (click)="loadSummary()">
+          Retry
+        </button>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+          <div class="stat-icon purple">▤</div>
+          <div class="stat-info">
+            <span>Total Tickets</span>
+            <h2>{{ summary?.totalTickets ?? '--' }}</h2>
+            <small>All support requests</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon orange">◷</div>
+          <div class="stat-info">
+            <span>Open Tickets</span>
+            <h2>{{ summary?.openTickets ?? '--' }}</h2>
+            <small>Awaiting resolution</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon green">✓</div>
+          <div class="stat-info">
+            <span>Resolved Tickets</span>
+            <h2>{{ summary?.resolvedTickets ?? '--' }}</h2>
+            <small>Successfully resolved</small>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <div class="stat-icon blue">♙</div>
+          <div class="stat-info">
+            <span>Total Users</span>
+            <h2>{{ summary?.totalUsers ?? '--' }}</h2>
+            <small>Registered users</small>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- First Analytics Row -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Status -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Status Distribution</h3>
+              <p>Breakdown of tickets by current status</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="statusLoading" class="chart-message">
+              Loading ticket status...
+            </div>
+
+            <div *ngIf="statusError" class="chart-message error">
+              {{ statusError }}
+
+              <button class="view-all" (click)="loadStatusReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!statusLoading && !statusError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="statusChartData"
+                      [type]="statusChartType"
+                      [options]="statusChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Ticket Priority -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Priority Analysis</h3>
+              <p>Support requests grouped by priority</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="priorityLoading" class="chart-message">
+              Loading ticket priority...
+            </div>
+
+            <div *ngIf="priorityError" class="chart-message error">
+              {{ priorityError }}
+
+              <button class="view-all" (click)="loadPriorityReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!priorityLoading && !priorityError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="priorityChartData"
+                      [type]="priorityChartType"
+                      [options]="priorityChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Second Analytics Row -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Category -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Ticket Category Analysis</h3>
+              <p>Distribution of support requests by category</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="categoryLoading" class="chart-message">
+              Loading ticket categories...
+            </div>
+
+            <div *ngIf="categoryError" class="chart-message error">
+              {{ categoryError }}
+
+              <button class="view-all" (click)="loadCategoryReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!categoryLoading && !categoryError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="categoryChartData"
+                      [type]="categoryChartType"
+                      [options]="categoryChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Monthly Ticket Trends -->
+        <div class="content-card">
+          <div class="card-heading">
+            <div>
+              <h3>Monthly Ticket Trends</h3>
+              <p>Monthly support request activity</p>
+            </div>
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="monthlyLoading" class="chart-message">
+              Loading monthly ticket trends...
+            </div>
+
+            <div *ngIf="monthlyError" class="chart-message error">
+              {{ monthlyError }}
+
+              <button class="view-all" (click)="loadMonthlyReport()">
+                Retry
+              </button>
+            </div>
+
+            <div *ngIf="!monthlyLoading && !monthlyError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="monthlyChartData"
+                      [type]="monthlyChartType"
+                      [options]="monthlyChartOptions">
+              </canvas>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="dashboard-footer">
+        © 2026 HelpDesk Pro. Enterprise IT Service Management.
+      </footer>
+
+    </section>
+  </main>
+</div>

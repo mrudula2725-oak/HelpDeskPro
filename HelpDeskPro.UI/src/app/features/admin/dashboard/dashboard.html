@@ -1,0 +1,388 @@
+
+<div class="admin-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+
+    <div class="brand">
+      <div class="brand-logo">HD</div>
+      <div>
+        <h2>HelpDesk Pro</h2>
+        <span>Admin Portal</span>
+      </div>
+    </div>
+
+    <div class="sidebar-section">MAIN MENU</div>
+
+    <nav class="sidebar-nav">
+
+      <a class="nav-item active">
+        <ng-icon name="lucideLayoutDashboard" size="19" />
+        <span>Dashboard</span>
+      </a>
+
+      <a class="nav-item" href="/admin/reports">
+        <ng-icon name="lucideUsers" size="19" />
+        <span>User Management</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideTicket" size="19" />
+        <span>All Tickets</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideTags" size="19" />
+        <span>Categories</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideChartPie" size="19" />
+        <span>Reports &amp; Analytics</span>
+      </a>
+
+      <a class="nav-item">
+        <ng-icon name="lucideBell" size="19" />
+        <span>Notifications</span>
+      </a>
+
+    </nav>
+
+    <div class="sidebar-bottom">
+
+      <a class="nav-item">
+        <ng-icon name="lucideSettings" size="19" />
+        <span>Settings</span>
+      </a>
+
+      <a class="nav-item logout">
+        <ng-icon name="lucideLogOut" size="19" />
+        <span>Logout</span>
+      </a>
+
+    </div>
+
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+
+    <!-- Topbar -->
+    <header class="topbar">
+
+      <div>
+        <h1>Admin Dashboard</h1>
+        <p>Welcome to your IT service management workspace.</p>
+      </div>
+
+      <div class="topbar-actions">
+
+        <button class="icon-button" title="Notifications">
+          <ng-icon name="lucideBell" size="20" />
+        </button>
+
+        <div class="profile">
+
+          <div class="profile-avatar">A</div>
+
+          <div>
+            <strong>Administrator</strong>
+            <span>System Admin</span>
+          </div>
+
+        </div>
+
+      </div>
+
+    </header>
+
+    <!-- Dashboard Content -->
+    <section class="dashboard-content">
+
+      <!-- Section Heading -->
+      <div class="section-heading">
+
+        <div>
+          <h2>Overview</h2>
+          <p>Monitor your organization's support activities.</p>
+        </div>
+
+        <span class="date-label">ITSM Overview</span>
+
+      </div>
+
+      <!-- Dashboard Loading -->
+      <div *ngIf="loading" class="content-card chart-message">
+        Loading dashboard data...
+      </div>
+
+      <!-- Dashboard Error -->
+      <div *ngIf="errorMessage" class="content-card chart-message error">
+
+        {{ errorMessage }}
+
+        <button class="view-all" (click)="loadDashboard()">
+          Retry
+        </button>
+
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="stats-grid">
+
+        <div class="stat-card">
+
+          <div class="stat-icon blue">
+            <ng-icon name="lucideUsers" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Total Users</span>
+            <h2>{{ summary?.totalUsers ?? '--' }}</h2>
+            <small>Registered users</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon purple">
+            <ng-icon name="lucideTicket" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Total Tickets</span>
+            <h2>{{ summary?.totalTickets ?? '--' }}</h2>
+            <small>All support requests</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon orange">
+            <ng-icon name="lucideChartPie" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Open Tickets</span>
+            <h2>{{ summary?.openTickets ?? '--' }}</h2>
+            <small>Awaiting resolution</small>
+          </div>
+
+        </div>
+
+        <div class="stat-card">
+
+          <div class="stat-icon green">
+            <ng-icon name="lucideCircleCheck" size="24" />
+          </div>
+
+          <div class="stat-info">
+            <span>Resolved Tickets</span>
+            <h2>{{ summary?.resolvedTickets ?? '--' }}</h2>
+            <small>Successfully resolved</small>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Analytics -->
+      <div class="analytics-grid">
+
+        <!-- Ticket Status Chart -->
+        <div class="content-card">
+
+          <div class="card-heading">
+
+            <div>
+              <h3>Ticket Status</h3>
+              <p>Overview of ticket progress</p>
+            </div>
+
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="statusLoading" class="chart-message">
+              Loading ticket status...
+            </div>
+
+            <div *ngIf="statusError" class="chart-message error">
+
+              {{ statusError }}
+
+              <button class="view-all" (click)="loadTicketStatus()">
+                Retry
+              </button>
+
+            </div>
+
+            <div *ngIf="!statusLoading && !statusError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="doughnutChartData"
+                      [type]="doughnutChartType"
+                      [options]="doughnutChartOptions">
+              </canvas>
+
+            </div>
+
+          </div>
+
+        </div>
+
+        <!-- Ticket Priority Chart -->
+        <div class="content-card">
+
+          <div class="card-heading">
+
+            <div>
+              <h3>Ticket Priority</h3>
+              <p>Support requests by priority</p>
+            </div>
+
+          </div>
+
+          <div class="status-chart-container">
+
+            <div *ngIf="priorityLoading" class="chart-message">
+              Loading ticket priority...
+            </div>
+
+            <div *ngIf="priorityError" class="chart-message error">
+
+              {{ priorityError }}
+
+              <button class="view-all" (click)="loadTicketPriority()">
+                Retry
+              </button>
+
+            </div>
+
+            <div *ngIf="!priorityLoading && !priorityError"
+                 class="status-chart">
+
+              <canvas baseChart
+                      [data]="priorityChartData"
+                      [type]="priorityChartType"
+                      [options]="priorityChartOptions">
+              </canvas>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- Recent Tickets -->
+      <div class="content-card recent-tickets">
+
+        <div class="card-heading">
+
+          <div>
+            <h3>Recent Tickets</h3>
+            <p>Latest support requests from employees</p>
+          </div>
+
+          <button class="view-all">View All</button>
+
+        </div>
+
+        <!-- Loading -->
+        <div *ngIf="ticketsLoading" class="chart-message">
+          Loading recent tickets...
+        </div>
+
+        <!-- Error -->
+        <div *ngIf="ticketsError" class="chart-message error">
+
+          {{ ticketsError }}
+
+          <button class="view-all" (click)="loadRecentTickets()">
+            Retry
+          </button>
+
+        </div>
+
+        <!-- Tickets Table -->
+        <div class="table-wrapper"
+             *ngIf="!ticketsLoading && !ticketsError">
+
+          <table>
+
+            <thead>
+              <tr>
+                <th>Ticket ID</th>
+                <th>Subject</th>
+                <th>Priority</th>
+                <th>Status</th>
+                <th>Assigned To</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr *ngFor="let ticket of recentTickets">
+
+                <td>
+                  <strong>#{{ ticket.id }}</strong>
+                </td>
+
+                <td>
+                  <strong>{{ ticket.title }}</strong>
+                </td>
+
+                <td>
+                  Priority {{ ticket.priorityId }}
+                </td>
+
+                <td>
+                  <span class="ticket-status"
+                        [ngClass]="ticket.status.toLowerCase().replace(' ', '-')">
+                    {{ ticket.status }}
+                  </span>
+                </td>
+
+                <td>
+
+                  <span *ngIf="ticket.assignedTo !== null">
+                    User #{{ ticket.assignedTo }}
+                  </span>
+
+                  <span *ngIf="ticket.assignedTo === null">
+                    Unassigned
+                  </span>
+
+                </td>
+
+              </tr>
+
+              <tr *ngIf="recentTickets.length === 0">
+                <td colspan="5" class="empty-table">
+                  No tickets available.
+                </td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <footer class="dashboard-footer">
+        &copy; 2026 HelpDesk Pro. Enterprise IT Service Management.
+      </footer>
+
+    </section>
+
+  </main>
+
+</div>

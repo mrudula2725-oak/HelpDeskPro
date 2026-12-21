@@ -1,0 +1,378 @@
+
+/* =========================================
+   TICKET ATTACHMENTS - ENTERPRISE UI
+========================================= */
+
+.attachments-section {
+  width: 100%;
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: #1e293b;
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+/* SECTION HEADER */
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+  .section-header h2 {
+    margin: 0 0 6px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #172b4d;
+  }
+
+  .section-header p {
+    margin: 0;
+    font-size: 13px;
+    color: #64748b;
+  }
+
+.refresh-btn {
+  padding: 9px 16px;
+  border: 1px solid #dbe3ef;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+  .refresh-btn:hover:not(:disabled) {
+    background: #f1f5f9;
+    border-color: #94a3b8;
+  }
+
+  .refresh-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+/* UPLOAD CARD */
+
+.upload-card,
+.attachment-list-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 22px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.upload-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+  .upload-heading h3,
+  .list-header h3 {
+    margin: 0;
+    color: #172b4d;
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .upload-heading span {
+    color: #64748b;
+    font-size: 12px;
+  }
+
+/* UPLOAD CONTROLS */
+
+.upload-controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+  .upload-controls input[type="file"] {
+    flex: 1;
+    min-width: 220px;
+    padding: 10px;
+    border: 1px dashed #b8c7dc;
+    border-radius: 8px;
+    background: #f8fafc;
+    color: #475569;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+    .upload-controls input[type="file"]::file-selector-button {
+      margin-right: 12px;
+      padding: 7px 12px;
+      border: none;
+      border-radius: 5px;
+      background: #e8efff;
+      color: #155eef;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+.upload-btn {
+  padding: 11px 20px;
+  border: none;
+  border-radius: 7px;
+  background: #155eef;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+  .upload-btn:hover:not(:disabled) {
+    background: #104ac0;
+  }
+
+  .upload-btn:disabled {
+    background: #a5b4c8;
+    cursor: not-allowed;
+  }
+
+/* SELECTED FILE */
+
+.selected-file {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
+/* SUCCESS AND ERROR MESSAGES */
+
+.success-message,
+.error-message {
+  margin: 14px 0 0;
+  padding: 11px 14px;
+  border-radius: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.success-message {
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.error-message {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+}
+
+/* ATTACHMENT LIST HEADER */
+
+.list-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.attachment-count {
+  padding: 5px 11px;
+  border-radius: 20px;
+  background: #eff6ff;
+  color: #155eef;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* LOADING STATE */
+
+.loading-state {
+  padding: 30px 12px;
+  text-align: center;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+  padding: 35px 15px;
+  text-align: center;
+  border: 1px dashed #dbe3ef;
+  border-radius: 9px;
+  background: #f8fafc;
+}
+
+.empty-icon {
+  margin-bottom: 12px;
+  font-size: 32px;
+}
+
+.empty-state h3 {
+  margin: 0 0 7px;
+  color: #334155;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* ATTACHMENT ITEM */
+
+.attachment-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-item {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 4px;
+  border-bottom: 1px solid #edf1f6;
+}
+
+  .attachment-item:last-child {
+    border-bottom: none;
+  }
+
+.file-icon {
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #eff6ff;
+  font-size: 21px;
+}
+
+.file-info {
+  flex: 1;
+  min-width: 0;
+}
+
+  .file-info h4 {
+    margin: 0 0 6px;
+    color: #1e293b;
+    font-size: 14px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .file-info p {
+    margin: 0 0 5px;
+    color: #64748b;
+    font-size: 12px;
+  }
+
+  .file-info small {
+    color: #94a3b8;
+    font-size: 11px;
+  }
+
+/* DOWNLOAD BUTTON */
+
+.download-btn {
+  padding: 8px 13px;
+  border: 1px solid #bfdbfe;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #155eef;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+  .download-btn:hover {
+    background: #eff6ff;
+    border-color: #155eef;
+  }
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .attachments-section {
+    margin-top: 20px;
+    gap: 16px;
+  }
+
+  .upload-card,
+  .attachment-list-card {
+    padding: 16px;
+  }
+
+  .upload-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .upload-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+    .upload-controls input[type="file"] {
+      box-sizing: border-box;
+      width: 100%;
+    }
+
+  .upload-btn {
+    width: 100%;
+  }
+
+  .attachment-item {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .file-info {
+    width: calc(100% - 60px);
+  }
+
+  .download-btn {
+    margin-left: 58px;
+  }
+}
+
+@media (max-width: 480px) {
+  .section-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .refresh-btn {
+    width: 100%;
+  }
+
+  .section-header h2 {
+    font-size: 19px;
+  }
+
+  .list-header {
+    align-items: flex-start;
+  }
+
+  .attachment-item {
+    gap: 10px;
+  }
+}

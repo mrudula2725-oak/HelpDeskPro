@@ -1,0 +1,95 @@
+<div class="dashboard-container">
+
+  <header class="dashboard-header">
+    <div>
+      <h1>Agent Dashboard</h1>
+      <p>Manage your assigned support tickets and track progress.</p>
+    </div>
+    <button class="refresh-btn" (click)="retry()">↻ Refresh</button>
+  </header>
+
+  <div *ngIf="loading" class="loading">
+    Loading dashboard...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+    <button (click)="retry()">Retry</button>
+  </div>
+
+  <ng-container *ngIf="!loading && summary">
+
+    <section class="stats-grid">
+
+      <div class="stat-card">
+        <span>Total Assigned</span>
+        <h2>{{ summary.totalTickets }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Assigned</span>
+        <h2>{{ summary.assignedTickets }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>In Progress</span>
+        <h2>{{ summary.inProgressTickets }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Resolved</span>
+        <h2>{{ summary.resolvedTickets }}</h2>
+      </div>
+
+      <div class="stat-card">
+        <span>Unread Notifications</span>
+        <h2>{{ summary.unreadNotifications }}</h2>
+      </div>
+
+    </section>
+
+    <section class="tickets-section">
+
+      <div class="section-header">
+        <h2>My Assigned Tickets</h2>
+        <span>{{ tickets.length }} Tickets</span>
+      </div>
+
+      <div *ngIf="tickets.length === 0" class="empty-state">
+        No assigned tickets available.
+      </div>
+
+      <div class="table-wrapper" *ngIf="tickets.length > 0">
+        <table>
+          <thead>
+            <tr>
+              <th>Ticket ID</th>
+              <th>Title</th>
+              <th>Priority ID</th>
+              <th>Status</th>
+              <th>Created Date</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let ticket of tickets">
+              <td>#{{ ticket.id }}</td>
+              <td>{{ ticket.title }}</td>
+              <td>{{ ticket.priorityId }}</td>
+              <td>
+                <span class="status-badge"
+                      [ngClass]="ticket.status.toLowerCase().replace(' ', '-')">
+                  {{ ticket.status }}
+                </span>
+              </td>
+              <td>{{ ticket.createdAt | date:'mediumDate' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </ng-container>
+
+</div>

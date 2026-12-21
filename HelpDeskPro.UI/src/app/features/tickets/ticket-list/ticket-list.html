@@ -1,0 +1,164 @@
+
+<div class="ticket-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div>
+      <h1>All Tickets</h1>
+      <p>Manage and monitor all organization support requests.</p>
+    </div>
+
+    <a routerLink="/admin" class="back-button">
+      ← Dashboard
+    </a>
+  </header>
+
+  <!-- Summary -->
+  <div class="ticket-summary">
+    <div class="summary-card">
+      <span>Total Tickets</span>
+      <h2>{{ tickets.length }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Open Tickets</span>
+      <h2>{{ countByStatus('Open') }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>In Progress</span>
+      <h2>{{ countByStatus('In Progress') }}</h2>
+    </div>
+
+    <div class="summary-card">
+      <span>Resolved</span>
+      <h2>{{ countByStatus('Resolved') }}</h2>
+    </div>
+  </div>
+
+  <!-- Tickets Table Card -->
+  <section class="ticket-card">
+
+    <div class="card-heading">
+      <div>
+        <h2>Support Tickets</h2>
+        <p>View, search and filter support requests.</p>
+      </div>
+
+      <button class="refresh-button" (click)="loadTickets()">
+        ↻ Refresh
+      </button>
+    </div>
+
+    <!-- Search and Filter -->
+    <div class="filter-section">
+
+      <input type="text"
+             placeholder="Search by ticket ID, title or description..."
+             [(ngModel)]="searchText">
+
+      <select [(ngModel)]="selectedStatus">
+        <option value="All">All Statuses</option>
+        <option value="Open">Open</option>
+        <option value="Assigned">Assigned</option>
+        <option value="In Progress">In Progress</option>
+        <option value="Resolved">Resolved</option>
+        <option value="Closed">Closed</option>
+      </select>
+
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="loading" class="message">
+      Loading tickets...
+    </div>
+
+    <!-- Error -->
+    <div *ngIf="errorMessage" class="message error">
+      {{ errorMessage }}
+
+      <button (click)="loadTickets()">Retry</button>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper"
+         *ngIf="!loading && !errorMessage">
+
+      <table>
+        <thead>
+          <tr>
+            <th>Ticket ID</th>
+            <th>Subject</th>
+            <th>Created By</th>
+            <th>Priority</th>
+            <th>Status</th>
+            <th>Assigned To</th>
+            <th>Created Date</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let ticket of filteredTickets">
+
+            <td>
+              <strong>#{{ ticket.id }}</strong>
+            </td>
+
+            <td>
+              <strong>{{ ticket.title }}</strong>
+              <small>{{ ticket.description }}</small>
+            </td>
+
+            <td>User #{{ ticket.createdBy }}</td>
+
+            <td>Priority {{ ticket.priorityId }}</td>
+
+            <td>
+              <span class="status-badge"
+                    [ngClass]="ticket.status.toLowerCase().replace(' ', '-')">
+                {{ ticket.status }}
+              </span>
+            </td>
+
+            <td>
+              <span *ngIf="ticket.assignedTo !== null">
+                User #{{ ticket.assignedTo }}
+              </span>
+
+              <span *ngIf="ticket.assignedTo === null">
+                Unassigned
+              </span>
+            </td>
+
+            <td>
+              {{ ticket.createdAt | date:'dd MMM yyyy' }}
+            </td>
+
+            <td>
+              <a [routerLink]="['/tickets', ticket.id]" class="view-button">
+                View
+              </a>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredTickets.length === 0">
+            <td colspan="8" class="empty-message">
+              No tickets found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer" *ngIf="!loading && !errorMessage">
+      Showing {{ filteredTickets.length }} of {{ tickets.length }} tickets
+    </div>
+
+  </section>
+
+</div>

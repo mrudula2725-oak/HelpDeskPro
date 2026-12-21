@@ -1,0 +1,146 @@
+
+<div class="ticket-details-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+
+    <div>
+      <h1>Ticket Details</h1>
+      <p>View complete information about this support ticket.</p>
+    </div>
+
+    <button class="back-button" routerLink="/admin">
+      ← Back to Dashboard
+    </button>
+
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="state-message">
+    Loading ticket details...
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && errorMessage" class="error-message">
+
+    {{ errorMessage }}
+
+    <button (click)="loadTicketDetails()">
+      Retry
+    </button>
+
+  </div>
+
+  <!-- Ticket Details -->
+  <ng-container *ngIf="!loading && ticket">
+
+    <div class="ticket-card">
+
+      <!-- Ticket Header -->
+      <div class="ticket-card-header">
+
+        <div>
+          <span class="ticket-id">
+            Ticket #{{ ticket.id }}
+          </span>
+
+          <h2>{{ ticket.title }}</h2>
+        </div>
+
+        <button class="history-button"
+                (click)="viewHistory()">
+          View History
+        </button>
+
+      </div>
+
+      <!-- Ticket Information -->
+      <div class="ticket-information">
+
+        <div class="info-item">
+          <label>Status</label>
+          <span>{{ ticket.status || 'N/A' }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Priority</label>
+          <span>Priority {{ ticket.priorityId }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Category</label>
+          <span>Category {{ ticket.categoryId }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Created By</label>
+          <span>User #{{ ticket.createdBy }}</span>
+        </div>
+
+        <div class="info-item">
+          <label>Assigned To</label>
+          <span>
+            {{
+              ticket.assignedTo !== null
+                ? 'User #' + ticket.assignedTo
+                : 'Unassigned'
+            }}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <label>Created At</label>
+          <span>
+            {{
+              ticket.createdAt
+                ? (ticket.createdAt | date:'medium')
+                : 'N/A'
+            }}
+          </span>
+        </div>
+
+        <div class="info-item">
+          <label>Last Updated</label>
+          <span>
+            {{
+              ticket.updatedAt
+                ? (ticket.updatedAt | date:'medium')
+                : 'N/A'
+            }}
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Ticket Description -->
+      <div class="description-section">
+
+        <h3>Reason</h3>
+
+        <p>
+          {{ ticket.description || 'No reason provided.' }}
+        </p>
+
+      </div>
+
+      <!-- Resolution Notes -->
+      <div class="description-section"
+           *ngIf="ticket.resolutionNotes">
+
+        <h3>Resolution Notes</h3>
+
+        <p>{{ ticket.resolutionNotes }}</p>
+
+      </div>
+
+    </div>
+
+    <!-- Ticket Comments Component -->
+    <app-ticket-comments [ticketId]="ticketId">
+    </app-ticket-comments>
+    <app-ticket-attachments [ticketId]="ticketId">
+    </app-ticket-attachments>
+
+  </ng-container>
+
+</div>

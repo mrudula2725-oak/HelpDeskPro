@@ -1,0 +1,103 @@
+
+<section class="attachments-section">
+
+  <div class="section-header">
+    <div>
+      <h2>Ticket Attachments</h2>
+      <p>Files and documents attached to this ticket.</p>
+    </div>
+
+    <button class="refresh-btn"
+            type="button"
+            (click)="loadAttachments()"
+            [disabled]="loading">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <!-- Upload Area -->
+  <div class="upload-card">
+    <div class="upload-heading">
+      <h3>Upload a File</h3>
+      <span>Maximum file size: 5 MB</span>
+    </div>
+
+    <div class="upload-controls">
+      <input type="file"
+             accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt,.xlsx"
+             (change)="onFileSelected($event)" />
+
+      <button type="button"
+              class="upload-btn"
+              (click)="uploadFile()"
+              [disabled]="!selectedFile || uploading">
+        {{ uploading ? 'Uploading...' : 'Upload Attachment' }}
+      </button>
+    </div>
+
+    <p class="selected-file" *ngIf="selectedFile">
+      Selected: {{ selectedFile.name }}
+    </p>
+
+    <p class="success-message" *ngIf="successMessage">
+      ✓ {{ successMessage }}
+    </p>
+
+    <p class="error-message" *ngIf="errorMessage">
+      {{ errorMessage }}
+    </p>
+  </div>
+
+  <!-- Attachment List -->
+  <div class="attachment-list-card">
+
+    <div class="list-header">
+      <h3>Uploaded Files</h3>
+      <span class="attachment-count">
+        {{ attachments.length }} Files
+      </span>
+    </div>
+
+    <div class="loading-state" *ngIf="loading">
+      Loading attachments...
+    </div>
+
+    <div class="empty-state"
+         *ngIf="!loading && !errorMessage && attachments.length === 0">
+      <div class="empty-icon">📎</div>
+      <h3>No Attachments Yet</h3>
+      <p>Upload a document or image related to this ticket.</p>
+    </div>
+
+    <div class="attachment-list"
+         *ngIf="!loading && attachments.length > 0">
+
+      <div class="attachment-item"
+           *ngFor="let attachment of attachments">
+
+        <div class="file-icon">📄</div>
+
+        <div class="file-info">
+          <h4>{{ attachment.fileName }}</h4>
+          <p>
+            {{ attachment.contentType }}
+            · {{ (attachment.fileSize / 1024).toFixed(2) }} KB
+          </p>
+          <small>
+            Uploaded:
+            {{ attachment.uploadedAt | date:'medium' }}
+          </small>
+        </div>
+
+        <button type="button"
+                class="download-btn"
+                (click)="downloadAttachment(attachment.id)">
+          ↓ Download
+        </button>
+
+      </div>
+
+    </div>
+  </div>
+
+</section>

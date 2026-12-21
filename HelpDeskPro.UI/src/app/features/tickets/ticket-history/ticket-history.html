@@ -1,0 +1,142 @@
+
+<div class="history-page">
+
+  <!-- Page Header -->
+  <div class="history-header">
+
+    <div>
+      <h2>Ticket History</h2>
+      <p>Track all status changes and activities for this ticket.</p>
+    </div>
+
+    <button class="refresh-button"
+            (click)="loadTicketHistory()">
+
+      Refresh
+
+    </button>
+
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="loading" class="history-card message">
+    Loading ticket history...
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!loading && errorMessage"
+       class="history-card error-message">
+
+    {{ errorMessage }}
+
+    <button class="refresh-button"
+            (click)="loadTicketHistory()">
+
+      Retry
+
+    </button>
+
+  </div>
+
+  <!-- History Content -->
+  <ng-container *ngIf="!loading && !errorMessage && historyData">
+
+    <!-- Summary Cards -->
+    <div class="history-summary">
+
+      <div class="summary-card">
+
+        <span>Ticket ID</span>
+
+        <h3>#{{ historyData.ticketId }}</h3>
+
+      </div>
+
+      <div class="summary-card">
+
+        <span>Total Changes</span>
+
+        <h3>{{ historyData.totalChanges }}</h3>
+
+      </div>
+
+    </div>
+
+    <!-- Timeline Card -->
+    <div class="history-card">
+
+      <div class="card-title">
+
+        <h3>Status Timeline</h3>
+
+        <span>
+          {{ historyData.totalChanges }} activities
+        </span>
+
+      </div>
+
+      <!-- Empty History -->
+      <div *ngIf="historyData.history.length === 0"
+           class="empty-history">
+
+        <h3>No Activity Yet</h3>
+
+        <p>
+          No status changes or activities have been recorded
+          for Ticket #{{ historyData.ticketId }}.
+        </p>
+
+      </div>
+
+      <!-- History Timeline -->
+      <div class="timeline"
+           *ngIf="historyData.history.length > 0">
+
+        <div class="timeline-item"
+             *ngFor="let item of historyData.history">
+
+          <div class="timeline-marker"></div>
+
+          <div class="timeline-content">
+
+            <div class="timeline-top">
+
+              <strong>
+                {{ item.oldStatus || 'Created' }}
+                →
+                {{ item.newStatus }}
+              </strong>
+
+              <span>
+                {{ item.changedAt | date:'dd MMM yyyy, hh:mm a' }}
+              </span>
+
+            </div>
+
+            <p>
+              {{ item.changeNote || 'No additional details.' }}
+            </p>
+
+            <div class="timeline-meta">
+
+              <span>
+                Changed by: User #{{ item.changedBy }}
+              </span>
+
+              <span>
+                Ticket #{{ item.ticketId }}
+              </span>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+  </ng-container>
+
+</div>

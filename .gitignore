@@ -1,0 +1,33 @@
+# .NET
+**/bin/
+**/obj/
+**/Properties/launchSettings.json
+**/*.csproj.user
+.vs/
+
+# Sensitive configuration
+**/appsettings.json
+**/appsettings.Development.json
+!**/appsettings.example.json
+**/secrets.json
+
+# Uploaded files
+**/Uploads/
+
+# Angular
+**/node_modules/
+**/dist/
+**/.angular/
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
